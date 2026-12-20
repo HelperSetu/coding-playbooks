@@ -28,6 +28,8 @@ Desktop.ini
 tmp/
 temp/
 .cache/
+__pycache__/
+*.pyc
 
 # Sanitization local pattern overrides (never commit internal wordlists)
 .sanitize-patterns
