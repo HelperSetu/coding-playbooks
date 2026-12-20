@@ -31,3 +31,5 @@ framework.
 
 5. **Summarize verification factually**
    - Report the exact commands executed and their observed pass/fail scope before merging.
+
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.

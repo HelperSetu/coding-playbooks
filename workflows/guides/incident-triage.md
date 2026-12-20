@@ -16,3 +16,5 @@ A universal framework for diagnosing and resolving production or CI incidents.
 
 ## 4. Follow Up
 - Document root cause, timeline, and preventive action items (tests, alerts, or guardrails).
+
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.

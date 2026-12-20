@@ -28,3 +28,5 @@ locked in.
 1. **Strengths & Sound Trade-offs**
 2. **Architectural Risks** (ranked by blast radius and reversibility)
 3. **Concrete Simplifications or Safer Alternatives**
+
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.

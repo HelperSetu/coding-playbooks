@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # Git pre-commit hook: blocks staged .env files, secrets, private keys, and local paths.
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
 
 set -eu
 

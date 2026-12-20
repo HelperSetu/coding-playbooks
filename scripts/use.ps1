@@ -1,6 +1,7 @@
-<#
+﻿<#
 .SYNOPSIS
 Selective remote URI fetcher/installer for coding-playbooks (PowerShell).
+Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
 .EXAMPLE
 .\use.ps1 -Ref v0.1.0 -List
 .\use.ps1 -Ref v0.1.0 -Kind skill -Name public-sanitization

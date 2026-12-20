@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # Git commit-msg hook: enforces concise, non-empty commit subject lines.
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
 
 set -eu
 

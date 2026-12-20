@@ -1,3 +1,4 @@
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
 # Environment & secrets
 .env
 .env.*

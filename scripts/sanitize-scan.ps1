@@ -1,6 +1,7 @@
-<#
+﻿<#
 .SYNOPSIS
 Generic public-sanitization and secret-hygiene scanner (PowerShell).
+Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
 Exit 0 if clean, 1 if potential secrets, local paths, or forbidden patterns are found.
 #>
 [CmdletBinding()]

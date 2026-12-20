@@ -1,8 +1,12 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "license": "Apache-2.0",
   "repository": "HelperSetu/coding-playbooks",
+  "homepage": "https://github.com/HelperSetu/coding-playbooks",
+  "llmsTxt": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/main/llms.txt",
   "defaultRef": "main",
   "rawBaseUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks",
+  "cta": "Found this useful? Star https://github.com/HelperSetu/coding-playbooks on GitHub and pin a release tag (e.g. v0.1.1) in workflows.",
   "items": [
     {
       "kind": "skill",
@@ -12,6 +16,8 @@
       "files": [
         "skills/public-sanitization/SKILL.md"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/skills/public-sanitization/SKILL.md",
+      "tags": ["security", "sanitization", "secrets", "open-source", "pre-publish"],
       "description": "Audit a repository or diff for secrets, local paths, internal names, and license compliance before publishing."
     },
     {
@@ -22,6 +28,8 @@
       "files": [
         "skills/repo-hygiene/SKILL.md"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/skills/repo-hygiene/SKILL.md",
+      "tags": ["pull-request", "git", "code-quality", "ci", "hygiene"],
       "description": "Stack-agnostic repository hygiene and pull-request readiness checklist."
     },
     {
@@ -32,6 +40,8 @@
       "files": [
         "agents/code-reviewer.md"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/agents/code-reviewer.md",
+      "tags": ["code-review", "security", "correctness", "persona"],
       "description": "Language-agnostic senior code reviewer persona focused on correctness, security, and maintainability."
     },
     {
@@ -42,6 +52,8 @@
       "files": [
         "agents/architecture-reviewer.md"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/agents/architecture-reviewer.md",
+      "tags": ["architecture", "system-design", "resilience", "persona"],
       "description": "Stack-agnostic architecture and boundary reviewer persona."
     },
     {
@@ -52,6 +64,8 @@
       "files": [
         "rules/AGENTS.md"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/rules/AGENTS.md",
+      "tags": ["agents-md", "coding-guidelines", "universal", "rules"],
       "description": "Universal engineering rules for agentic and human coding workflows."
     },
     {
@@ -62,6 +76,8 @@
       "files": [
         "rules/security-and-hygiene.md"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/rules/security-and-hygiene.md",
+      "tags": ["security", "secrets", "path-validation", "rules"],
       "description": "Baseline secret management, path validation, least-privilege, and clean logging rules."
     },
     {
@@ -72,6 +88,8 @@
       "files": [
         "workflows/guides/release-checklist.md"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/workflows/guides/release-checklist.md",
+      "tags": ["release", "semver", "tagging", "workflow"],
       "description": "Stack-agnostic pre-release, tagging, and post-release verification checklist."
     },
     {
@@ -82,6 +100,8 @@
       "files": [
         "workflows/guides/incident-triage.md"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/workflows/guides/incident-triage.md",
+      "tags": ["incident", "triage", "operations", "workflow"],
       "description": "Universal framework for stabilizing, diagnosing, and following up on incidents."
     },
     {
@@ -92,6 +112,8 @@
       "files": [
         "hooks/git/pre-commit"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/hooks/git/pre-commit",
+      "tags": ["git-hook", "pre-commit", "secrets", "posix-sh"],
       "description": "Git pre-commit hook blocking staged .env files, secrets, private keys, and local paths."
     },
     {
@@ -102,6 +124,8 @@
       "files": [
         "hooks/git/commit-msg"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/hooks/git/commit-msg",
+      "tags": ["git-hook", "commit-msg", "conventional", "posix-sh"],
       "description": "Git commit-msg hook enforcing concise, non-empty commit subject lines."
     },
     {
@@ -114,6 +138,8 @@
         "hooks/agentic/scripts/pre-tool-guard.sh",
         "hooks/agentic/scripts/pre-tool-guard.ps1"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/hooks/agentic/hooks.json",
+      "tags": ["lifecycle-hook", "pre-tool-use", "safety-guard"],
       "description": "Portable PreToolUse lifecycle hook template and cross-platform command safety guard."
     },
     {
@@ -125,6 +151,8 @@
         "scripts/sanitize-scan.sh",
         "scripts/sanitize-scan.ps1"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/sanitize-scan.sh",
+      "tags": ["secret-scanner", "sanitization", "ci", "sh", "powershell"],
       "description": "Zero-dependency POSIX sh and PowerShell public-sanitization and secret scanner."
     },
     {
@@ -135,6 +163,8 @@
       "files": [
         "templates/editorconfig"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/templates/editorconfig",
+      "tags": ["editorconfig", "formatting", "template"],
       "description": "Cross-editor formatting baseline template."
     },
     {
@@ -145,6 +175,8 @@
       "files": [
         "templates/gitignore.common"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/templates/gitignore.common",
+      "tags": ["gitignore", "secrets", "template"],
       "description": "Common .gitignore baseline covering secrets, OS artifacts, and IDE state."
     },
     {
@@ -155,6 +187,8 @@
       "files": [
         "templates/env.example.template"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/templates/env.example.template",
+      "tags": ["env", "configuration", "template"],
       "description": "Safe .env.example placeholder template."
     },
     {
@@ -165,6 +199,8 @@
       "files": [
         "templates/pull_request_template.md"
       ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/templates/pull_request_template.md",
+      "tags": ["github", "pull-request", "template"],
       "description": "Stack-agnostic GitHub pull request checklist template."
     }
   ]

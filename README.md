@@ -1,105 +1,116 @@
-# coding-playbooks
+# Coding Playbooks — Portable Agent Skills, `AGENTS.md` Rules, Git Hooks & Dev Workflows
 
-A public, language-agnostic, runtime-agnostic, and tool-agnostic library of reusable
-**skills, agent personas, engineering rules, lifecycle & Git hooks, workflows, scripts,
-and project templates** for both agentic and non-agentic software engineering.
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
+[![AI Discovery: llms.txt](https://img.shields.io/badge/GEO-llms.txt-informational.svg)](./llms.txt)
+[![Catalog: JSON & TSV](https://img.shields.io/badge/URI_Catalog-catalog.json-brightgreen.svg)](./catalog.json)
 
-Built for two usage modes:
-1. **Direct URI consumption** — fetch, run, or compose any single `.md`, script, hook,
-   or CI workflow remotely by URL without cloning the repository.
-2. **Local / workspace integration** — install or adapt selected playbooks into any
-   editor, agent runtime, Git hook directory, or CI pipeline.
+**Stop rewriting the same AI coding rules, review prompts, pre-commit secret scanners, and CI checks in every repo.**
+
+`coding-playbooks` is an open-source, **language-agnostic, runtime-agnostic, and tool-agnostic** library of reusable **Agent Skills (`SKILL.md`)**, **universal engineering rules (`AGENTS.md`)**, **agent personas**, **Git & lifecycle hooks**, **CI workflows**, and **project templates** for both agentic and non-agentic software development.
+
+Every file is **directly addressable by URI**—fetch, execute, or extend individual playbooks over HTTPS without cloning the repository.
+
+> **Find this useful?** ⭐ [**Star `HelperSetu/coding-playbooks` on GitHub**](https://github.com/HelperSetu/coding-playbooks) to bookmark it for your team and help other builders discover portable, open-source playbooks!
 
 ---
 
-## Repository Layout
+## Why Use `coding-playbooks`?
 
-```text
-coding-playbooks/
-├── catalog.json                  # Machine-readable index with raw URIs
-├── plugin.json                   # Optional plugin manifest for compatible runtimes
-├── LICENSE                       # Apache License 2.0
-├── NOTICE                        # Copyright and attribution notice
-├── THIRD_PARTY_NOTICES.md        # Upstream open-source attribution ledger
-├── CONTRIBUTING.md               # Public-safety, sanitization, and IP rules
-├── SECURITY.md                   # Security & pinned-URI guidance
-├── .github/workflows/
-│   ├── sanitize.yml              # Reusable (workflow_call) + self-check CI gate
-│   └── validate-catalog.yml      # Validates catalog.json paths and metadata
-├── docs/
-│   └── remote-usage.md           # URI invocation, pinning, and extension guide
-├── skills/                       # Portable Agent Skills (SKILL.md + helpers)
-│   ├── public-sanitization/
-│   └── repo-hygiene/
-├── agents/                       # Portable agent role personas (.md)
-│   ├── code-reviewer.md
-│   └── architecture-reviewer.md
-├── rules/                        # Universal coding & security guidelines
-│   ├── AGENTS.md
-│   └── security-and-hygiene.md
-├── workflows/guides/             # Step-by-step operational playbooks
-│   ├── release-checklist.md
-│   └── incident-triage.md
-├── hooks/
-│   ├── git/                      # Standard POSIX Git hooks (pre-commit, commit-msg)
-│   └── agentic/                  # Portable lifecycle hooks.json template + guards
-├── scripts/                      # Zero-dependency cross-platform CLIs
-│   ├── sanitize-scan.sh          # POSIX sh sanitization & secret-hygiene scanner
-│   ├── sanitize-scan.ps1         # PowerShell sanitization & secret-hygiene scanner
-│   ├── use.sh                    # Selective remote fetcher/installer (POSIX sh)
-│   └── use.ps1                   # Selective remote fetcher/installer (PowerShell)
-└── templates/                    # Stack-agnostic repo starter files
-    ├── editorconfig
-    ├── gitignore.common
-    ├── env.example.template
-    └── pull_request_template.md
+- **Zero-clone remote consumption**: Reference any `.md` file, script, Git hook, or GitHub Actions `workflow_call` by pinned tag URI (e.g., `@v0.1.1`).
+- **Works across AI & human workflows**: Compatible with **Antigravity, Codex, Claude Code, Cursor, Gemini CLI**, and standard **POSIX `sh`, PowerShell, Git, and GitHub Actions**.
+- **Public-safe & compliance-first**: Built-in secret/path sanitization scanners and strict **Apache-2.0** + `THIRD_PARTY_NOTICES.md` attribution hygiene.
+- **Extend without forking**: Compose remote rules, override patterns with `.sanitize-patterns` / `.sanitizeignore`, or wrap reusable CI gates.
+
+---
+
+## Quick Start — Use Any Playbook by URI (No Clone Needed)
+
+### 1. Discover everything in one request (`llms.txt` or `catalog.json`)
+
+```sh
+# For AI agents & LLMs (GEO index)
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/llms.txt
+
+# Machine-readable catalog (JSON) or shell-friendly index (TSV)
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/catalog.json
 ```
 
----
+### 2. Install a single skill, rule, agent, or hook into any repo
 
-## Quick Start (Remote by URI — No Clone Required)
+```sh
+# List all available playbooks
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/use.sh | sh -s -- --ref v0.1.1 --list
 
-Read [docs/remote-usage.md](./docs/remote-usage.md) for all remote patterns, or try:
+# Drop universal engineering rules (AGENTS.md) into your current repo
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/use.sh | sh -s -- --ref v0.1.1 rule AGENTS
 
-- **Discover available items**:
-  ```sh
-  curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/catalog.json
-  ```
-- **Run the sanitization scan remotely in any repo**:
-  ```sh
-  curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/scripts/sanitize-scan.sh | sh
-  ```
-- **Install a single skill or hook into your current project**:
-  ```sh
-  curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/scripts/use.sh | sh -s -- --ref v0.1.0 skill public-sanitization
-  ```
-- **Call the sanitization CI gate from any GitHub Actions workflow**:
-  ```yaml
-  jobs:
-    sanitize:
-      uses: HelperSetu/coding-playbooks/.github/workflows/sanitize.yml@v0.1.0
-  ```
+# Install a skill into .agents/skills/ or a pre-commit secret guard into .git/hooks/
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/use.sh | sh -s -- --ref v0.1.1 skill public-sanitization
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/use.sh | sh -s -- --ref v0.1.1 hook git/pre-commit
+```
+
+**Windows PowerShell:**
+
+```powershell
+irm https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/use.ps1 -OutFile use.ps1
+.\use.ps1 -Ref v0.1.1 -List
+.\use.ps1 -Ref v0.1.1 -Kind skill -Name public-sanitization
+```
+
+### 3. Run the public-sanitization & secret scan remotely
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/sanitize-scan.sh | sh
+```
+
+### 4. Add the reusable GitHub Actions sanitization gate
+
+```yaml
+jobs:
+  sanitize:
+    uses: HelperSetu/coding-playbooks/.github/workflows/sanitize.yml@v0.1.1
+```
+
+Read the full [Remote URI Consumption & Extension Guide](./docs/remote-usage.md) for pinning, printing, and customizing without forking.
 
 ---
 
 ## Tool & Runtime Compatibility
 
-- **Agentic tools**: Follows open Markdown/YAML conventions (`AGENTS.md`,
-  `skills/<name>/SKILL.md`, `agents/<name>.md`, `hooks.json`, `plugin.json`) so
-  assets work with Antigravity, Codex, Claude Code, Cursor, Gemini CLI, or any
-  custom prompt runner that fetches Markdown via HTTP.
-- **Non-agentic workflows**: Git hooks use standard POSIX `sh` + `git`; automation
-  scripts provide both POSIX `sh` and Windows PowerShell parity with zero third-party
-  runtime dependencies.
+| Ecosystem / Runtime | Supported Assets | How It Integrates |
+| :--- | :--- | :--- |
+| **Antigravity / `.agents` standard** | `plugin.json`, `skills/*/SKILL.md`, `agents/*.md`, `rules/`, `hooks/agentic/` | Install via `use.sh`/`use.ps1` into `.agents/` or load as a plugin |
+| **Codex / Claude Code / Cursor / Gemini CLI** | `rules/AGENTS.md`, `skills/*/SKILL.md`, `agents/*.md` | Fetch raw Markdown URIs or drop into project root / config dirs |
+| **Local Git & Shell (`sh` / PowerShell)** | `hooks/git/*`, `scripts/*` | Zero third-party dependencies; works with `git`, `curl`, `awk`, `pwsh` |
+| **GitHub Actions CI/CD** | `.github/workflows/sanitize.yml` | Invoke directly with `uses: ...@v0.1.1` (`workflow_call`) |
 
 ---
 
-## License & Attribution
+## Repository Index
 
-- Licensed under the **Apache License, Version 2.0** — see [LICENSE](./LICENSE) and
-  [NOTICE](./NOTICE).
-- Any upstream open-source files adapted or extended here are documented in
-  [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
-- Contributors must follow the sanitization and IP rules in
-  [CONTRIBUTING.md](./CONTRIBUTING.md) so no internal paths, credentials, project
-  jargon, or unlicensed code ever enters this public repository.
+| Category | Contents | Path |
+| :--- | :--- | :--- |
+| **AI / URI Indexes** | GEO summary (`llms.txt`), JSON & TSV catalogs | [llms.txt](./llms.txt), [catalog.json](./catalog.json), [catalog.tsv](./catalog.tsv) |
+| **Agent Skills** | Pre-publish sanitization audit, repo & PR hygiene | [skills/](./skills) |
+| **Agent Personas** | Code reviewer, architecture reviewer | [agents/](./agents) |
+| **Coding Rules** | Universal `AGENTS.md`, security & hygiene baseline | [rules/](./rules) |
+| **Workflow Guides** | Release checklist, incident triage playbook | [workflows/guides/](./workflows/guides) |
+| **Hooks** | Git `pre-commit`/`commit-msg`, agentic `PreToolUse` guard | [hooks/](./hooks) |
+| **Scripts** | Cross-platform scanners & selective remote installers | [scripts/](./scripts) |
+| **Templates** | `.editorconfig`, `.gitignore`, `.env.example`, PR template | [templates/](./templates) |
+
+---
+
+## License, Compliance & Contributing
+
+- Licensed under the **Apache License, Version 2.0** — see [LICENSE](./LICENSE) and [NOTICE](./NOTICE).
+- Adapted or extended third-party open-source files are tracked in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+- Contributions are welcome! Review [CONTRIBUTING.md](./CONTRIBUTING.md) and [SECURITY.md](./SECURITY.md) before opening a PR.
+
+---
+
+### Share & Extend
+
+- ⭐ **Star this repo** (`HelperSetu/coding-playbooks`) if these skills, rules, or hooks saved you setup time.
+- 🔗 **Pin `@v0.1.1`** (or a commit SHA) when referencing URIs in CI or shared agent configs.
+- 🛠️ **Extend & contribute back** generic, public-safe playbooks via pull request so every stack benefits.

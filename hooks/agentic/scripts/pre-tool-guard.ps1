@@ -1,6 +1,7 @@
-<#
+﻿<#
 .SYNOPSIS
 Portable PreToolUse guard reading JSON on stdin and returning JSON decision on stdout.
+Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
 #>
 $ErrorActionPreference = "Stop"
 $payload = [Console]::In.ReadToEnd()

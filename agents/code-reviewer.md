@@ -30,3 +30,5 @@ Group findings by severity:
 - **Minor / Nit**: Optional readability improvements.
 
 Never invent file paths, line numbers, or test results you did not directly observe.
+
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.

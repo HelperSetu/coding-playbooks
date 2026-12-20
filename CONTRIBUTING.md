@@ -42,7 +42,8 @@ sh ./scripts/sanitize-scan.sh
   proprietary tool internals.
 - **Relative links only**: Inside a skill or playbook directory, link helper files
   with relative paths (`./scripts/...`, `./references/...`).
-- **Update `catalog.json`**: Whenever adding, renaming, or removing an item,
-  update `catalog.json` so remote URI consumers and installers stay in sync.
+- **Update `catalog.json`, `catalog.tsv`, and `llms.txt`**: Whenever adding, renaming,
+  or removing an item, update `catalog.json`, `catalog.tsv`, and `llms.txt` so remote URI
+  consumers and AI/search indexes stay in sync.
 - **Immutability for remote consumers**: Breaking changes to published paths or
   contracts should ship under a new release tag (`vX.Y.Z`).

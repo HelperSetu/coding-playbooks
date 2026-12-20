@@ -41,3 +41,5 @@ a public remote.
 
 5. **Confirm clean verification**
    - Re-run the scanner after all edits and confirm exit code `0` with zero findings.
+
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.

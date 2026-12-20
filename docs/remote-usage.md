@@ -4,18 +4,19 @@
 agentic coding tool can fetch, invoke, or extend individual files **by URI** without
 cloning the entire repository.
 
-> **Supply-chain tip:** Replace `main` with a pinned release tag (e.g., `v0.1.0`)
+> **Supply-chain tip:** Replace `main` with a pinned release tag (e.g., `v0.1.1`)
 > or a full 40-character commit SHA whenever stability and integrity matter.
 
 ---
 
-## 1. Machine-Readable Discovery (`catalog.json`)
+## 1. Machine-Readable & AI Discovery (`llms.txt` & `catalog.json`)
 
-Fetch the catalog index to discover all available skills, agents, rules, workflows,
-hooks, scripts, and templates along with their raw paths:
+Fetch the GEO summary or catalog index to discover all available skills, agents,
+rules, workflows, hooks, scripts, and templates along with their raw paths:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/catalog.json
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/llms.txt
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/catalog.json
 ```
 
 ---
@@ -26,20 +27,20 @@ Any agentic tool, HTTP client, or `curl` invocation can pull a single Markdown f
 or config directly:
 
 - **Universal Agent Rules (`AGENTS.md`)**:
-  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/rules/AGENTS.md`
+  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/rules/AGENTS.md`
 - **Public Sanitization Skill**:
-  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/skills/public-sanitization/SKILL.md`
+  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/skills/public-sanitization/SKILL.md`
 - **Repo Hygiene Skill**:
-  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/skills/repo-hygiene/SKILL.md`
+  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/skills/repo-hygiene/SKILL.md`
 - **Code Reviewer Agent Persona**:
-  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/agents/code-reviewer.md`
+  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/agents/code-reviewer.md`
 - **Architecture Reviewer Agent Persona**:
-  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/agents/architecture-reviewer.md`
+  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/agents/architecture-reviewer.md`
 
 Example — pull universal rules into any repo:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/rules/AGENTS.md -o AGENTS.md
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/rules/AGENTS.md -o AGENTS.md
 ```
 
 ---
@@ -53,22 +54,22 @@ skill, agent, hook, or template into your local workspace:
 
 ```sh
 # List all items in the remote catalog
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/scripts/use.sh | sh -s -- --list
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/use.sh | sh -s -- --ref v0.1.1 --list
 
 # Install a skill into .agents/skills/ (or --target-dir <custom-dir>)
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/scripts/use.sh | sh -s -- --ref v0.1.0 skill public-sanitization
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/use.sh | sh -s -- --ref v0.1.1 skill public-sanitization
 
 # Install a Git pre-commit hook into .git/hooks/
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/scripts/use.sh | sh -s -- --ref v0.1.0 hook git/pre-commit
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/use.sh | sh -s -- --ref v0.1.1 hook git/pre-commit
 ```
 
 ### Windows PowerShell
 
 ```powershell
 # Download once, inspect, and run
-irm https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/scripts/use.ps1 -OutFile use.ps1
-.\use.ps1 -Ref v0.1.0 -List
-.\use.ps1 -Ref v0.1.0 -Kind skill -Name public-sanitization
+irm https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/use.ps1 -OutFile use.ps1
+.\use.ps1 -Ref v0.1.1 -List
+.\use.ps1 -Ref v0.1.1 -Kind skill -Name public-sanitization
 ```
 
 ---
@@ -81,13 +82,13 @@ scripts into your codebase:
 ### POSIX Shell
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/scripts/sanitize-scan.sh | sh
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/sanitize-scan.sh | sh
 ```
 
 ### PowerShell
 
 ```powershell
-$script = Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.0/scripts/sanitize-scan.ps1'
+$script = Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/sanitize-scan.ps1'
 & ([scriptblock]::Create($script))
 ```
 
@@ -103,7 +104,7 @@ on: [pull_request, push]
 
 jobs:
   sanitize:
-    uses: HelperSetu/coding-playbooks/.github/workflows/sanitize.yml@v0.1.0
+    uses: HelperSetu/coding-playbooks/.github/workflows/sanitize.yml@v0.1.1
     with:
       extra-forbidden-patterns: ""
 ```
@@ -120,3 +121,7 @@ You can extend remote playbooks locally while keeping upstream files untouched:
    and add repo-specific jobs before or after it.
 3. **Extend Sanitization**: Add a `.sanitizeignore` or `.sanitize-patterns` file in your
    project root; `sanitize-scan.sh` / `sanitize-scan.ps1` automatically pick them up.
+
+---
+
+Useful? Star [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) on GitHub to keep track of new playbooks and updates.

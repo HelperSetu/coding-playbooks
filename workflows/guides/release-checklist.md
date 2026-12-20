@@ -20,3 +20,5 @@ A stack-agnostic guide for shipping a release safely (manual or agent-assisted).
 
 - [ ] Smoke-test the published artifact / tagged URI in a clean environment.
 - [ ] Monitor error rates and logs during the initial rollout window.
+
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
