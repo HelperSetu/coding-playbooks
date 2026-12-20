@@ -1,0 +1,171 @@
+{
+  "version": "0.1.0",
+  "repository": "HelperSetu/coding-playbooks",
+  "defaultRef": "main",
+  "rawBaseUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks",
+  "items": [
+    {
+      "kind": "skill",
+      "id": "public-sanitization",
+      "defaultTarget": ".agents/skills/public-sanitization",
+      "basePrefix": "skills/public-sanitization/",
+      "files": [
+        "skills/public-sanitization/SKILL.md"
+      ],
+      "description": "Audit a repository or diff for secrets, local paths, internal names, and license compliance before publishing."
+    },
+    {
+      "kind": "skill",
+      "id": "repo-hygiene",
+      "defaultTarget": ".agents/skills/repo-hygiene",
+      "basePrefix": "skills/repo-hygiene/",
+      "files": [
+        "skills/repo-hygiene/SKILL.md"
+      ],
+      "description": "Stack-agnostic repository hygiene and pull-request readiness checklist."
+    },
+    {
+      "kind": "agent",
+      "id": "code-reviewer",
+      "defaultTarget": ".agents/agents",
+      "basePrefix": "agents/",
+      "files": [
+        "agents/code-reviewer.md"
+      ],
+      "description": "Language-agnostic senior code reviewer persona focused on correctness, security, and maintainability."
+    },
+    {
+      "kind": "agent",
+      "id": "architecture-reviewer",
+      "defaultTarget": ".agents/agents",
+      "basePrefix": "agents/",
+      "files": [
+        "agents/architecture-reviewer.md"
+      ],
+      "description": "Stack-agnostic architecture and boundary reviewer persona."
+    },
+    {
+      "kind": "rule",
+      "id": "AGENTS",
+      "defaultTarget": ".",
+      "basePrefix": "rules/",
+      "files": [
+        "rules/AGENTS.md"
+      ],
+      "description": "Universal engineering rules for agentic and human coding workflows."
+    },
+    {
+      "kind": "rule",
+      "id": "security-and-hygiene",
+      "defaultTarget": ".agents/rules",
+      "basePrefix": "rules/",
+      "files": [
+        "rules/security-and-hygiene.md"
+      ],
+      "description": "Baseline secret management, path validation, least-privilege, and clean logging rules."
+    },
+    {
+      "kind": "workflow",
+      "id": "release-checklist",
+      "defaultTarget": "docs/workflows",
+      "basePrefix": "workflows/guides/",
+      "files": [
+        "workflows/guides/release-checklist.md"
+      ],
+      "description": "Stack-agnostic pre-release, tagging, and post-release verification checklist."
+    },
+    {
+      "kind": "workflow",
+      "id": "incident-triage",
+      "defaultTarget": "docs/workflows",
+      "basePrefix": "workflows/guides/",
+      "files": [
+        "workflows/guides/incident-triage.md"
+      ],
+      "description": "Universal framework for stabilizing, diagnosing, and following up on incidents."
+    },
+    {
+      "kind": "hook",
+      "id": "git/pre-commit",
+      "defaultTarget": ".git/hooks",
+      "basePrefix": "hooks/git/",
+      "files": [
+        "hooks/git/pre-commit"
+      ],
+      "description": "Git pre-commit hook blocking staged .env files, secrets, private keys, and local paths."
+    },
+    {
+      "kind": "hook",
+      "id": "git/commit-msg",
+      "defaultTarget": ".git/hooks",
+      "basePrefix": "hooks/git/",
+      "files": [
+        "hooks/git/commit-msg"
+      ],
+      "description": "Git commit-msg hook enforcing concise, non-empty commit subject lines."
+    },
+    {
+      "kind": "hook",
+      "id": "agentic",
+      "defaultTarget": ".agents",
+      "basePrefix": "hooks/agentic/",
+      "files": [
+        "hooks/agentic/hooks.json",
+        "hooks/agentic/scripts/pre-tool-guard.sh",
+        "hooks/agentic/scripts/pre-tool-guard.ps1"
+      ],
+      "description": "Portable PreToolUse lifecycle hook template and cross-platform command safety guard."
+    },
+    {
+      "kind": "script",
+      "id": "sanitize-scan",
+      "defaultTarget": "scripts",
+      "basePrefix": "scripts/",
+      "files": [
+        "scripts/sanitize-scan.sh",
+        "scripts/sanitize-scan.ps1"
+      ],
+      "description": "Zero-dependency POSIX sh and PowerShell public-sanitization and secret scanner."
+    },
+    {
+      "kind": "template",
+      "id": "editorconfig",
+      "defaultTarget": ".",
+      "basePrefix": "templates/",
+      "files": [
+        "templates/editorconfig"
+      ],
+      "description": "Cross-editor formatting baseline template."
+    },
+    {
+      "kind": "template",
+      "id": "gitignore.common",
+      "defaultTarget": ".",
+      "basePrefix": "templates/",
+      "files": [
+        "templates/gitignore.common"
+      ],
+      "description": "Common .gitignore baseline covering secrets, OS artifacts, and IDE state."
+    },
+    {
+      "kind": "template",
+      "id": "env.example",
+      "defaultTarget": ".",
+      "basePrefix": "templates/",
+      "files": [
+        "templates/env.example.template"
+      ],
+      "description": "Safe .env.example placeholder template."
+    },
+    {
+      "kind": "template",
+      "id": "pull_request_template",
+      "defaultTarget": ".github",
+      "basePrefix": "templates/",
+      "files": [
+        "templates/pull_request_template.md"
+      ],
+      "description": "Stack-agnostic GitHub pull request checklist template."
+    }
+  ]
+}

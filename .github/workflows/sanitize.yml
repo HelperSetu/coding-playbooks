@@ -1,0 +1,36 @@
+name: Sanitization Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+    inputs:
+      extra-forbidden-patterns:
+        description: Comma-separated regex patterns to treat as forbidden in addition to defaults
+        required: false
+        type: string
+        default: ""
+      ref:
+        description: Git ref of HelperSetu/coding-playbooks to fetch the scanner from when invoked remotely
+        required: false
+        type: string
+        default: "main"
+
+jobs:
+  sanitize-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout caller repository
+        uses: actions/checkout@v4
+
+      - name: Run sanitization scanner
+        env:
+          SANITIZE_EXTRA_PATTERNS: ${{ inputs.extra-forbidden-patterns }}
+          PLAYBOOKS_REF: ${{ inputs.ref }}
+        run: |
+          if [ -f "./scripts/sanitize-scan.sh" ]; then
+            sh ./scripts/sanitize-scan.sh .
+          else
+            curl -fsSL "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/${PLAYBOOKS_REF}/scripts/sanitize-scan.sh" | sh
+          fi

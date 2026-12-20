@@ -1,0 +1,51 @@
+name: Validate Catalog
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify catalog.json and catalog.tsv parity and file existence
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          with open("catalog.json", encoding="utf-8") as f:
+              data = json.load(f)
+
+          json_rows = []
+          for item in data["items"]:
+              for file_path in item["files"]:
+                  assert Path(file_path).is_file(), f"Missing file in catalog.json: {file_path}"
+              json_rows.append((
+                  item["kind"],
+                  item["id"],
+                  item["defaultTarget"],
+                  item["basePrefix"],
+                  ",".join(item["files"]),
+                  item["description"],
+              ))
+
+          tsv_rows = []
+          with open("catalog.tsv", encoding="utf-8") as f:
+              for line in f:
+                  line = line.rstrip("\n")
+                  if not line or line.startswith("#"):
+                      continue
+                  parts = line.split("\t")
+                  assert len(parts) == 6, f"Expected 6 TSV columns, got {len(parts)}: {line}"
+                  for file_path in parts[4].split(","):
+                      assert Path(file_path).is_file(), f"Missing file in catalog.tsv: {file_path}"
+                  tsv_rows.append(tuple(parts))
+
+          assert json_rows == tsv_rows, f"catalog.json and catalog.tsv mismatch!\nJSON={json_rows}\nTSV={tsv_rows}"
+          print(f"Validated {len(json_rows)} catalog entries cleanly.")
+          PY

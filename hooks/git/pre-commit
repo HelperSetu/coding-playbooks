@@ -1,0 +1,47 @@
+#!/usr/bin/env sh
+# Git pre-commit hook: blocks staged .env files, secrets, private keys, and local paths.
+
+set -eu
+
+STAGED_FILES="$(git diff --cached --name-only --diff-filter=ACM)"
+[ -z "$STAGED_FILES" ] && exit 0
+
+if [ -x "./scripts/sanitize-scan.sh" ]; then
+  exec sh ./scripts/sanitize-scan.sh .
+fi
+
+TMP_PATTERNS="$(mktemp)"
+trap 'rm -f "$TMP_PATTERNS"' EXIT
+{
+  printf '%s\n' "gh[pous]_[A-Za-z0-9_]{20,}"
+  printf '%s\n' "github_pat_[A-Za-z0-9_]{20,}"
+  printf '%s\n' "AKIA[0-9A-Z]{16}"
+  printf '%s\n' "AIza[0-9A-Za-z_-]{35}"
+  printf '%s\n' "sk-[A-Za-z0-9]{24,}"
+  printf '%s\n' "BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY"
+  printf '%s\n' "/(Users|home)/[A-Za-z0-9._-]+/"
+  printf '%s\n' "[A-Za-z]:\\\\Users\\\\[A-Za-z0-9._-]+\\\\"
+} > "$TMP_PATTERNS"
+
+FAIL=0
+for f in $STAGED_FILES; do
+  [ -f "$f" ] || continue
+  base="$(basename "$f")"
+  case "$base" in
+    .env|.env.*)
+      case "$base" in
+        .env.example|.env.template|.env.sample) ;;
+        *)
+          printf '[BLOCKED] Staged env file: %s\n' "$f"
+          FAIL=1
+          ;;
+      esac
+      ;;
+  esac
+  if git show ":$f" | grep -nEI -f "$TMP_PATTERNS" >/dev/null 2>&1; then
+    printf '[BLOCKED] Sensitive or local-only pattern in staged file: %s\n' "$f"
+    FAIL=1
+  fi
+done
+
+exit "$FAIL"

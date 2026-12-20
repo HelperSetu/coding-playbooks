@@ -1,0 +1,25 @@
+#!/usr/bin/env sh
+# Git commit-msg hook: enforces concise, non-empty commit subject lines.
+
+set -eu
+
+MSG_FILE="${1:?commit message file path required}"
+SUBJECT="$(grep -v '^[[:space:]]*#' "$MSG_FILE" | head -n 1 | tr -d '\r')"
+
+case "$SUBJECT" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *)
+    exit 0
+    ;;
+esac
+
+LEN="$(printf '%s' "$SUBJECT" | wc -c | tr -d ' ')"
+if [ "$LEN" -lt 5 ]; then
+  printf '[BLOCKED] Commit subject is too short (%s chars, minimum 5): "%s"\n' "$LEN" "$SUBJECT" >&2
+  exit 1
+fi
+
+if [ "$LEN" -gt 72 ]; then
+  printf '[WARN] Commit subject exceeds 72 chars (%s chars). Consider shortening.\n' "$LEN" >&2
+fi
+
+exit 0
