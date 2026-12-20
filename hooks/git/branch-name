@@ -1,0 +1,34 @@
+#!/usr/bin/env sh
+# Git branch-name validation hook (zero-dependency POSIX sh).
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+
+set -eu
+
+BRANCH_NAME="$(git branch --show-current 2>/dev/null || true)"
+if [ -z "$BRANCH_NAME" ]; then
+  exit 0
+fi
+
+case "$BRANCH_NAME" in
+  main|master|develop|dev)
+    exit 0
+    ;;
+esac
+
+case "$BRANCH_NAME" in
+  feat/*|feature/*|improve/*|enhance/*|bug/*|fix/*|chore/*|docs/*|refactor/*)
+    SUFFIX="${BRANCH_NAME#*/}"
+    ;;
+  *)
+    printf '[BLOCKED] Invalid branch name: %s\n' "$BRANCH_NAME" >&2
+    printf 'Use a prefix like feat/, feature/, fix/, bug/, improve/, refactor/, docs/, or chore/.\n' >&2
+    exit 1
+    ;;
+esac
+
+if ! printf '%s' "$SUFFIX" | grep -Eq '^[a-z0-9]+([a-z0-9._/-]*[a-z0-9]+)?$'; then
+  printf '[BLOCKED] Branch suffix after prefix must be lowercase alphanumeric/slug: %s\n' "$BRANCH_NAME" >&2
+  exit 1
+fi
+
+exit 0

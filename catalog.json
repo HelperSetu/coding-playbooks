@@ -1,12 +1,12 @@
 {
-  "version": "0.1.1",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "repository": "HelperSetu/coding-playbooks",
   "homepage": "https://github.com/HelperSetu/coding-playbooks",
   "llmsTxt": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/main/llms.txt",
   "defaultRef": "main",
   "rawBaseUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks",
-  "cta": "Found this useful? Star https://github.com/HelperSetu/coding-playbooks on GitHub and pin a release tag (e.g. v0.1.1) in workflows.",
+  "cta": "Found this useful? Star https://github.com/HelperSetu/coding-playbooks on GitHub and pin a release tag (e.g. v0.2.0) in workflows.",
   "items": [
     {
       "kind": "skill",
@@ -16,7 +16,7 @@
       "files": [
         "skills/public-sanitization/SKILL.md"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/skills/public-sanitization/SKILL.md",
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/public-sanitization/SKILL.md",
       "tags": ["security", "sanitization", "secrets", "open-source", "pre-publish"],
       "description": "Audit a repository or diff for secrets, local paths, internal names, and license compliance before publishing."
     },
@@ -28,9 +28,106 @@
       "files": [
         "skills/repo-hygiene/SKILL.md"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/skills/repo-hygiene/SKILL.md",
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/repo-hygiene/SKILL.md",
       "tags": ["pull-request", "git", "code-quality", "ci", "hygiene"],
       "description": "Stack-agnostic repository hygiene and pull-request readiness checklist."
+    },
+    {
+      "kind": "skill",
+      "id": "safe-dependency-upgrade",
+      "defaultTarget": ".agents/skills/safe-dependency-upgrade",
+      "basePrefix": "skills/safe-dependency-upgrade/",
+      "files": [
+        "skills/safe-dependency-upgrade/SKILL.md",
+        "skills/safe-dependency-upgrade/scripts/audit_dependencies.py"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/safe-dependency-upgrade/SKILL.md",
+      "tags": ["dependencies", "npm", "pypi", "uv", "upgrade", "audit"],
+      "description": "Audit, research breaking changes, dry-run, and safely upgrade dependencies across polyglot projects."
+    },
+    {
+      "kind": "skill",
+      "id": "monorepo-hygiene",
+      "defaultTarget": ".agents/skills/monorepo-hygiene",
+      "basePrefix": "skills/monorepo-hygiene/",
+      "files": [
+        "skills/monorepo-hygiene/SKILL.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/monorepo-hygiene/SKILL.md",
+      "tags": ["monorepo", "verification", "nx", "moon", "turborepo", "polyglot"],
+      "description": "Polyglot monorepo verification, boundary audits, affected checks, and failure triage."
+    },
+    {
+      "kind": "skill",
+      "id": "contract-sync",
+      "defaultTarget": ".agents/skills/contract-sync",
+      "basePrefix": "skills/contract-sync/",
+      "files": [
+        "skills/contract-sync/SKILL.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/contract-sync/SKILL.md",
+      "tags": ["contracts", "dto", "openapi", "codegen", "cross-stack"],
+      "description": "Synchronize shared API and data-model contracts across TypeScript, Python, and Dart/Flutter."
+    },
+    {
+      "kind": "skill",
+      "id": "stacks/typescript-node",
+      "defaultTarget": ".agents/skills/typescript-node",
+      "basePrefix": "skills/stacks/typescript-node/",
+      "files": [
+        "skills/stacks/typescript-node/SKILL.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/stacks/typescript-node/SKILL.md",
+      "tags": ["typescript", "nodejs", "nestjs", "prisma", "backend"],
+      "description": "Strict TypeScript and Node.js backend playbook covering DTOs, auth guards, Prisma, and verification."
+    },
+    {
+      "kind": "skill",
+      "id": "stacks/python-fastapi",
+      "defaultTarget": ".agents/skills/python-fastapi",
+      "basePrefix": "skills/stacks/python-fastapi/",
+      "files": [
+        "skills/stacks/python-fastapi/SKILL.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/stacks/python-fastapi/SKILL.md",
+      "tags": ["python", "fastapi", "pydantic", "alembic", "ruff", "mypy"],
+      "description": "Python 3.12+ and FastAPI playbook covering async I/O, Pydantic v2, Alembic, Ruff, and strict Mypy."
+    },
+    {
+      "kind": "skill",
+      "id": "stacks/astro",
+      "defaultTarget": ".agents/skills/astro",
+      "basePrefix": "skills/stacks/astro/",
+      "files": [
+        "skills/stacks/astro/SKILL.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/stacks/astro/SKILL.md",
+      "tags": ["astro", "ssg", "ssr", "islands", "content-collections"],
+      "description": "Astro web playbook covering Zero-JS defaults, Content Layer API, server:defer islands, and astro check."
+    },
+    {
+      "kind": "skill",
+      "id": "stacks/flutter-dart",
+      "defaultTarget": ".agents/skills/flutter-dart",
+      "basePrefix": "skills/stacks/flutter-dart/",
+      "files": [
+        "skills/stacks/flutter-dart/SKILL.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/stacks/flutter-dart/SKILL.md",
+      "tags": ["flutter", "dart", "mobile", "sqlite", "drift", "static-analysis"],
+      "description": "Flutter and Dart playbook covering StatelessWidget structure, async safety, 300-LOC splits, and Drift sync."
+    },
+    {
+      "kind": "skill",
+      "id": "stacks/containers-docker",
+      "defaultTarget": ".agents/skills/containers-docker",
+      "basePrefix": "skills/stacks/containers-docker/",
+      "files": [
+        "skills/stacks/containers-docker/SKILL.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/stacks/containers-docker/SKILL.md",
+      "tags": ["docker", "containers", "security", "multi-stage", "non-root"],
+      "description": "Containers and Docker playbook covering multi-stage builds, non-root execution, signals, and secret safety."
     },
     {
       "kind": "agent",
@@ -40,7 +137,7 @@
       "files": [
         "agents/code-reviewer.md"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/agents/code-reviewer.md",
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/agents/code-reviewer.md",
       "tags": ["code-review", "security", "correctness", "persona"],
       "description": "Language-agnostic senior code reviewer persona focused on correctness, security, and maintainability."
     },
@@ -52,7 +149,7 @@
       "files": [
         "agents/architecture-reviewer.md"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/agents/architecture-reviewer.md",
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/agents/architecture-reviewer.md",
       "tags": ["architecture", "system-design", "resilience", "persona"],
       "description": "Stack-agnostic architecture and boundary reviewer persona."
     },
@@ -64,7 +161,7 @@
       "files": [
         "rules/AGENTS.md"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/rules/AGENTS.md",
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/AGENTS.md",
       "tags": ["agents-md", "coding-guidelines", "universal", "rules"],
       "description": "Universal engineering rules for agentic and human coding workflows."
     },
@@ -76,9 +173,81 @@
       "files": [
         "rules/security-and-hygiene.md"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/rules/security-and-hygiene.md",
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/security-and-hygiene.md",
       "tags": ["security", "secrets", "path-validation", "rules"],
       "description": "Baseline secret management, path validation, least-privilege, and clean logging rules."
+    },
+    {
+      "kind": "rule",
+      "id": "monorepo",
+      "defaultTarget": ".agents/rules",
+      "basePrefix": "rules/",
+      "files": [
+        "rules/monorepo.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/monorepo.md",
+      "tags": ["monorepo", "boundaries", "lockfiles", "verification"],
+      "description": "Polyglot monorepo boundaries, lockfile integrity, caching, and verification rules."
+    },
+    {
+      "kind": "rule",
+      "id": "stacks/typescript-node",
+      "defaultTarget": ".agents/rules",
+      "basePrefix": "rules/stacks/",
+      "files": [
+        "rules/stacks/typescript-node.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/stacks/typescript-node.md",
+      "tags": ["typescript", "nodejs", "rules"],
+      "description": "TypeScript and Node.js strict typing, naming, error handling, and logging rules."
+    },
+    {
+      "kind": "rule",
+      "id": "stacks/python-fastapi",
+      "defaultTarget": ".agents/rules",
+      "basePrefix": "rules/stacks/",
+      "files": [
+        "rules/stacks/python-fastapi.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/stacks/python-fastapi.md",
+      "tags": ["python", "fastapi", "rules"],
+      "description": "Python 3.12+ and FastAPI strict typing, async I/O, security, and verification rules."
+    },
+    {
+      "kind": "rule",
+      "id": "stacks/astro",
+      "defaultTarget": ".agents/rules",
+      "basePrefix": "rules/stacks/",
+      "files": [
+        "rules/stacks/astro.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/stacks/astro.md",
+      "tags": ["astro", "web", "rules"],
+      "description": "Astro Zero-JS baseline, Content Layer schemas, server islands, and astro:env rules."
+    },
+    {
+      "kind": "rule",
+      "id": "stacks/flutter-dart",
+      "defaultTarget": ".agents/rules",
+      "basePrefix": "rules/stacks/",
+      "files": [
+        "rules/stacks/flutter-dart.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/stacks/flutter-dart.md",
+      "tags": ["flutter", "dart", "rules"],
+      "description": "Flutter and Dart strict analysis, StatelessWidget, async BuildContext, and modularity rules."
+    },
+    {
+      "kind": "rule",
+      "id": "stacks/containers-docker",
+      "defaultTarget": ".agents/rules",
+      "basePrefix": "rules/stacks/",
+      "files": [
+        "rules/stacks/containers-docker.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/stacks/containers-docker.md",
+      "tags": ["docker", "containers", "rules"],
+      "description": "Containers and Docker non-root execution, multi-stage builds, signals, and secret-safety rules."
     },
     {
       "kind": "workflow",
@@ -88,7 +257,7 @@
       "files": [
         "workflows/guides/release-checklist.md"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/workflows/guides/release-checklist.md",
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/workflows/guides/release-checklist.md",
       "tags": ["release", "semver", "tagging", "workflow"],
       "description": "Stack-agnostic pre-release, tagging, and post-release verification checklist."
     },
@@ -100,7 +269,7 @@
       "files": [
         "workflows/guides/incident-triage.md"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/workflows/guides/incident-triage.md",
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/workflows/guides/incident-triage.md",
       "tags": ["incident", "triage", "operations", "workflow"],
       "description": "Universal framework for stabilizing, diagnosing, and following up on incidents."
     },
@@ -112,7 +281,7 @@
       "files": [
         "hooks/git/pre-commit"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/hooks/git/pre-commit",
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/hooks/git/pre-commit",
       "tags": ["git-hook", "pre-commit", "secrets", "posix-sh"],
       "description": "Git pre-commit hook blocking staged .env files, secrets, private keys, and local paths."
     },
@@ -124,9 +293,22 @@
       "files": [
         "hooks/git/commit-msg"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/hooks/git/commit-msg",
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/hooks/git/commit-msg",
       "tags": ["git-hook", "commit-msg", "conventional", "posix-sh"],
       "description": "Git commit-msg hook enforcing concise, non-empty commit subject lines."
+    },
+    {
+      "kind": "hook",
+      "id": "git/branch-name",
+      "defaultTarget": ".git/hooks",
+      "basePrefix": "hooks/git/",
+      "files": [
+        "hooks/git/branch-name",
+        "hooks/git/check-branch-name.mjs"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/hooks/git/branch-name",
+      "tags": ["git-hook", "branch-name", "posix-sh", "nodejs"],
+      "description": "Branch-naming convention validator (POSIX sh hook and Node.js ESM helper)."
     },
     {
       "kind": "hook",
@@ -135,12 +317,15 @@
       "basePrefix": "hooks/agentic/",
       "files": [
         "hooks/agentic/hooks.json",
+        "hooks/agentic/scripts/pre-tool-safety.js",
+        "hooks/agentic/scripts/post-tool-format.js",
+        "hooks/agentic/scripts/stop-verify.js",
         "hooks/agentic/scripts/pre-tool-guard.sh",
         "hooks/agentic/scripts/pre-tool-guard.ps1"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/hooks/agentic/hooks.json",
-      "tags": ["lifecycle-hook", "pre-tool-use", "safety-guard"],
-      "description": "Portable PreToolUse lifecycle hook template and cross-platform command safety guard."
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/hooks/agentic/hooks.json",
+      "tags": ["lifecycle-hook", "pre-tool-use", "post-tool-use", "safety-guard"],
+      "description": "Unified agentic lifecycle hooks (safety gate, auto-formatter, stop hook) in Node.js, sh, and PowerShell."
     },
     {
       "kind": "script",
@@ -151,7 +336,7 @@
         "scripts/sanitize-scan.sh",
         "scripts/sanitize-scan.ps1"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/sanitize-scan.sh",
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/sanitize-scan.sh",
       "tags": ["secret-scanner", "sanitization", "ci", "sh", "powershell"],
       "description": "Zero-dependency POSIX sh and PowerShell public-sanitization and secret scanner."
     },
@@ -163,7 +348,7 @@
       "files": [
         "templates/editorconfig"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/templates/editorconfig",
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/editorconfig",
       "tags": ["editorconfig", "formatting", "template"],
       "description": "Cross-editor formatting baseline template."
     },
@@ -175,7 +360,7 @@
       "files": [
         "templates/gitignore.common"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/templates/gitignore.common",
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/gitignore.common",
       "tags": ["gitignore", "secrets", "template"],
       "description": "Common .gitignore baseline covering secrets, OS artifacts, and IDE state."
     },
@@ -187,7 +372,7 @@
       "files": [
         "templates/env.example.template"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/templates/env.example.template",
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/env.example.template",
       "tags": ["env", "configuration", "template"],
       "description": "Safe .env.example placeholder template."
     },
@@ -199,9 +384,106 @@
       "files": [
         "templates/pull_request_template.md"
       ],
-      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/templates/pull_request_template.md",
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/pull_request_template.md",
       "tags": ["github", "pull-request", "template"],
       "description": "Stack-agnostic GitHub pull request checklist template."
+    },
+    {
+      "kind": "template",
+      "id": "pre-commit-config",
+      "defaultTarget": ".",
+      "basePrefix": "templates/",
+      "files": [
+        "templates/pre-commit-config.yaml"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/pre-commit-config.yaml",
+      "tags": ["pre-commit", "gitleaks", "actionlint", "template"],
+      "description": "Polyglot pre-commit framework baseline with gitleaks and actionlint."
+    },
+    {
+      "kind": "template",
+      "id": "secretlintrc",
+      "defaultTarget": ".",
+      "basePrefix": "templates/",
+      "files": [
+        "templates/secretlintrc.json"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/secretlintrc.json",
+      "tags": ["secretlint", "secrets", "template"],
+      "description": "Secretlint recommended preset configuration template."
+    },
+    {
+      "kind": "template",
+      "id": "husky-pre-commit",
+      "defaultTarget": ".husky",
+      "basePrefix": "templates/",
+      "files": [
+        "templates/husky-pre-commit"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/husky-pre-commit",
+      "tags": ["husky", "pre-commit", "secretlint", "template"],
+      "description": "Portable Husky pre-commit baseline running branch check, secret scan, and lint-staged."
+    },
+    {
+      "kind": "template",
+      "id": "stacks/typescript-node",
+      "defaultTarget": ".",
+      "basePrefix": "templates/stacks/typescript-node/",
+      "files": [
+        "templates/stacks/typescript-node/tsconfig.strict.json"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/stacks/typescript-node/tsconfig.strict.json",
+      "tags": ["typescript", "tsconfig", "strict", "template"],
+      "description": "Strict TypeScript compiler baseline (tsconfig.strict.json)."
+    },
+    {
+      "kind": "template",
+      "id": "stacks/python-fastapi",
+      "defaultTarget": ".",
+      "basePrefix": "templates/stacks/python-fastapi/",
+      "files": [
+        "templates/stacks/python-fastapi/pyproject.ruff-mypy.toml"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/stacks/python-fastapi/pyproject.ruff-mypy.toml",
+      "tags": ["python", "ruff", "mypy", "pytest", "template"],
+      "description": "Ruff, strict Mypy, and async Pytest configuration snippet for pyproject.toml."
+    },
+    {
+      "kind": "template",
+      "id": "stacks/astro",
+      "defaultTarget": ".",
+      "basePrefix": "templates/stacks/astro/",
+      "files": [
+        "templates/stacks/astro/content.config.template.ts"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/stacks/astro/content.config.template.ts",
+      "tags": ["astro", "content-layer", "zod", "template"],
+      "description": "Astro Content Layer API Zod schema baseline template."
+    },
+    {
+      "kind": "template",
+      "id": "stacks/flutter-dart",
+      "defaultTarget": ".",
+      "basePrefix": "templates/stacks/flutter-dart/",
+      "files": [
+        "templates/stacks/flutter-dart/analysis_options.strict.yaml"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/stacks/flutter-dart/analysis_options.strict.yaml",
+      "tags": ["flutter", "dart", "analysis-options", "template"],
+      "description": "Strict Flutter/Dart analysis_options.yaml baseline."
+    },
+    {
+      "kind": "template",
+      "id": "stacks/containers-docker",
+      "defaultTarget": ".",
+      "basePrefix": "templates/stacks/containers-docker/",
+      "files": [
+        "templates/stacks/containers-docker/Dockerfile.multi-stage",
+        "templates/stacks/containers-docker/dockerignore"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/stacks/containers-docker/Dockerfile.multi-stage",
+      "tags": ["docker", "dockerfile", "non-root", "template"],
+      "description": "Multi-stage non-root Dockerfile and .dockerignore baseline templates."
     }
   ]
 }

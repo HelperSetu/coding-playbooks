@@ -4,7 +4,7 @@
 agentic coding tool can fetch, invoke, or extend individual files **by URI** without
 cloning the entire repository.
 
-> **Supply-chain tip:** Replace `main` with a pinned release tag (e.g., `v0.1.1`)
+> **Supply-chain tip:** Replace `main` with a pinned release tag (e.g., `v0.2.0`)
 > or a full 40-character commit SHA whenever stability and integrity matter.
 
 ---
@@ -15,8 +15,8 @@ Fetch the GEO summary or catalog index to discover all available skills, agents,
 rules, workflows, hooks, scripts, and templates along with their raw paths:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/llms.txt
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/catalog.json
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/llms.txt
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/catalog.json
 ```
 
 ---
@@ -27,20 +27,22 @@ Any agentic tool, HTTP client, or `curl` invocation can pull a single Markdown f
 or config directly:
 
 - **Universal Agent Rules (`AGENTS.md`)**:
-  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/rules/AGENTS.md`
+  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/AGENTS.md`
+- **Monorepo Rules**:
+  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/monorepo.md`
+- **Safe Dependency Upgrade Skill**:
+  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/safe-dependency-upgrade/SKILL.md`
 - **Public Sanitization Skill**:
-  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/skills/public-sanitization/SKILL.md`
-- **Repo Hygiene Skill**:
-  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/skills/repo-hygiene/SKILL.md`
+  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/public-sanitization/SKILL.md`
+- **Stack Skill Example (`python-fastapi`)**:
+  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/stacks/python-fastapi/SKILL.md`
 - **Code Reviewer Agent Persona**:
-  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/agents/code-reviewer.md`
-- **Architecture Reviewer Agent Persona**:
-  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/agents/architecture-reviewer.md`
+  `https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/agents/code-reviewer.md`
 
 Example — pull universal rules into any repo:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/rules/AGENTS.md -o AGENTS.md
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/AGENTS.md -o AGENTS.md
 ```
 
 ---
@@ -54,22 +56,24 @@ skill, agent, hook, or template into your local workspace:
 
 ```sh
 # List all items in the remote catalog
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/use.sh | sh -s -- --ref v0.1.1 --list
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/use.sh | sh -s -- --ref v0.2.0 --list
 
-# Install a skill into .agents/skills/ (or --target-dir <custom-dir>)
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/use.sh | sh -s -- --ref v0.1.1 skill public-sanitization
+# Install a core or stack skill into .agents/skills/
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/use.sh | sh -s -- --ref v0.2.0 skill safe-dependency-upgrade
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/use.sh | sh -s -- --ref v0.2.0 skill stacks/typescript-node
 
-# Install a Git pre-commit hook into .git/hooks/
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/use.sh | sh -s -- --ref v0.1.1 hook git/pre-commit
+# Install Git hooks into .git/hooks/
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/use.sh | sh -s -- --ref v0.2.0 hook git/pre-commit
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/use.sh | sh -s -- --ref v0.2.0 hook git/branch-name
 ```
 
 ### Windows PowerShell
 
 ```powershell
 # Download once, inspect, and run
-irm https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/use.ps1 -OutFile use.ps1
-.\use.ps1 -Ref v0.1.1 -List
-.\use.ps1 -Ref v0.1.1 -Kind skill -Name public-sanitization
+irm https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/use.ps1 -OutFile use.ps1
+.\use.ps1 -Ref v0.2.0 -List
+.\use.ps1 -Ref v0.2.0 -Kind skill -Name safe-dependency-upgrade
 ```
 
 ---
@@ -82,13 +86,13 @@ scripts into your codebase:
 ### POSIX Shell
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/sanitize-scan.sh | sh
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/sanitize-scan.sh | sh
 ```
 
 ### PowerShell
 
 ```powershell
-$script = Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/sanitize-scan.ps1'
+$script = Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/sanitize-scan.ps1'
 & ([scriptblock]::Create($script))
 ```
 
@@ -104,7 +108,7 @@ on: [pull_request, push]
 
 jobs:
   sanitize:
-    uses: HelperSetu/coding-playbooks/.github/workflows/sanitize.yml@v0.1.1
+    uses: HelperSetu/coding-playbooks/.github/workflows/sanitize.yml@v0.2.0
     with:
       extra-forbidden-patterns: ""
 ```
@@ -121,6 +125,8 @@ You can extend remote playbooks locally while keeping upstream files untouched:
    and add repo-specific jobs before or after it.
 3. **Extend Sanitization**: Add a `.sanitizeignore` or `.sanitize-patterns` file in your
    project root; `sanitize-scan.sh` / `sanitize-scan.ps1` automatically pick them up.
+4. **External Ecosystem Skills**: See [docs/ecosystem-links.md](./ecosystem-links.md) for
+   official framework toolkits linked upstream (Angular, Graphify).
 
 ---
 

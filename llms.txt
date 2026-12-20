@@ -1,29 +1,42 @@
 # Coding Playbooks
 
-> Open-source (Apache-2.0), tool-agnostic library of portable AI coding skills (`SKILL.md`), universal engineering rules (`AGENTS.md`), agent personas, Git and agentic lifecycle hooks, reusable GitHub Actions, and zero-dependency secret-sanitization scripts — directly usable by URI without cloning.
+> Open-source (Apache-2.0), tool-agnostic library of portable AI coding skills (`SKILL.md`), universal and stack-specific engineering rules (`AGENTS.md`), agent personas, Git and agentic lifecycle hooks, reusable GitHub Actions, and zero-dependency secret-sanitization scripts — directly usable by URI without cloning.
 
-Find this helpful? Star `HelperSetu/coding-playbooks` on GitHub (`https://github.com/HelperSetu/coding-playbooks`) and pin an immutable tag (e.g., `v0.1.1`) in automated pipelines.
+Find this helpful? Star `HelperSetu/coding-playbooks` on GitHub (`https://github.com/HelperSetu/coding-playbooks`) and pin an immutable tag (e.g., `v0.2.0`) in automated pipelines.
 
 ## Discovery & Installation
 
-- [Machine-readable Catalog (JSON)](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/catalog.json): All skills, agents, rules, workflows, hooks, scripts, and templates with tags and raw URIs.
-- [Shell Catalog (TSV)](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/catalog.tsv): Zero-dependency tab-separated index for POSIX `sh` / `awk`.
-- [Remote URI Usage Guide](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/docs/remote-usage.md): Invoke single files, scripts, Git hooks, or GitHub Actions `workflow_call` without cloning.
-- [Selective Installer (POSIX sh)](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/use.sh): Install or print individual items into any project.
-- [Selective Installer (PowerShell)](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/use.ps1): Windows/cross-platform PowerShell installer.
+- [Machine-readable Catalog (JSON)](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/catalog.json): All 39 skills, agents, rules, workflows, hooks, scripts, and templates with tags and raw URIs.
+- [Shell Catalog (TSV)](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/catalog.tsv): Zero-dependency tab-separated index for POSIX `sh` / `awk`.
+- [Remote URI Usage Guide](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/docs/remote-usage.md): Invoke single files, scripts, Git hooks, or GitHub Actions `workflow_call` without cloning.
+- [External Ecosystem Links](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/docs/ecosystem-links.md): Upstream links for Angular official skills (`angular/skills`) and Graphify (`safishamsi/graphify`).
+- [Selective Installer (POSIX sh)](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/use.sh): Install or print individual items into any project.
+- [Selective Installer (PowerShell)](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/use.ps1): Windows/cross-platform PowerShell installer.
 
-## Core Playbooks
+## Core & Cross-Stack Playbooks
 
-- [Universal Agent Rules (`AGENTS.md`)](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/rules/AGENTS.md): Stack-agnostic engineering, testing, security, and minimal-diff rules.
-- [Security & Hygiene Rules](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/rules/security-and-hygiene.md): Baseline controls for secrets, path validation, least privilege, and logging.
-- [Public Sanitization Skill](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/skills/public-sanitization/SKILL.md): Pre-publish audit for secrets, local paths, internal identifiers, and licensing.
-- [Repository Hygiene Skill](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/skills/repo-hygiene/SKILL.md): Stack-agnostic PR readiness, commit hygiene, and verification workflow.
-- [Code Reviewer Persona](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/agents/code-reviewer.md): Language-agnostic reviewer focused on correctness, security, and edge cases.
-- [Architecture Reviewer Persona](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/agents/architecture-reviewer.md): System boundary, resilience, and migration safety reviewer.
+- [Universal Agent Rules (`AGENTS.md`)](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/AGENTS.md): Stack-agnostic engineering, testing, security, and minimal-diff rules.
+- [Security & Hygiene Rules](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/security-and-hygiene.md): Baseline controls for secrets, path validation, least privilege, and logging.
+- [Monorepo Rules](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/monorepo.md): Polyglot workspace boundaries, lockfile integrity, caching, and verification rules.
+- [Public Sanitization Skill](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/public-sanitization/SKILL.md): Pre-publish audit for secrets, local paths, internal identifiers, and licensing.
+- [Repository Hygiene Skill](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/repo-hygiene/SKILL.md): Stack-agnostic PR readiness, commit hygiene, and verification workflow.
+- [Safe Dependency Upgrade Skill](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/safe-dependency-upgrade/SKILL.md): Six-phase non-destructive dependency audit (`audit_dependencies.py`) and phased upgrade planner.
+- [Monorepo Hygiene Skill](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/monorepo-hygiene/SKILL.md): Polyglot verification matrix and affected-target triage across JS/TS, Python, and Dart.
+- [Contract Sync Skill](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/contract-sync/SKILL.md): Single-source-of-truth schema codegen across TypeScript, Python, and Dart.
+- [Code Reviewer Persona](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/agents/code-reviewer.md): Language-agnostic reviewer focused on correctness, security, and edge cases.
+- [Architecture Reviewer Persona](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/agents/architecture-reviewer.md): System boundary, resilience, and migration safety reviewer.
+
+## Symmetric Stack Bundles (Rule + Skill + Template)
+
+- **TypeScript / Node.js**: [Rule](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/stacks/typescript-node.md) · [Skill](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/stacks/typescript-node/SKILL.md) · [Template](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/stacks/typescript-node/tsconfig.strict.json)
+- **Python / FastAPI**: [Rule](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/stacks/python-fastapi.md) · [Skill](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/stacks/python-fastapi/SKILL.md) · [Template](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/stacks/python-fastapi/pyproject.ruff-mypy.toml)
+- **Astro**: [Rule](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/stacks/astro.md) · [Skill](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/stacks/astro/SKILL.md) · [Template](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/stacks/astro/content.config.template.ts)
+- **Flutter / Dart**: [Rule](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/stacks/flutter-dart.md) · [Skill](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/stacks/flutter-dart/SKILL.md) · [Template](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/stacks/flutter-dart/analysis_options.strict.yaml)
+- **Containers / Docker**: [Rule](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/rules/stacks/containers-docker.md) · [Skill](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/skills/stacks/containers-docker/SKILL.md) · [Template](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/templates/stacks/containers-docker/Dockerfile.multi-stage)
 
 ## Automation & Compliance
 
-- [Sanitization Scanner (`sh`)](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/sanitize-scan.sh): Scans repos for credentials, private keys, `.env` files, and machine-local paths.
-- [Sanitization Scanner (`ps1`)](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/scripts/sanitize-scan.ps1): PowerShell parity scanner.
-- [Reusable GitHub Actions Gate](https://github.com/HelperSetu/coding-playbooks/blob/v0.1.1/.github/workflows/sanitize.yml): Call via `uses: HelperSetu/coding-playbooks/.github/workflows/sanitize.yml@v0.1.1`.
-- [Contributing & Licensing Policy](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.1.1/CONTRIBUTING.md): Apache-2.0 IP compliance, attribution, and public-safety rules.
+- [Sanitization Scanner (`sh`)](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/sanitize-scan.sh): Scans repos for credentials, private keys, `.env` files, and machine-local paths.
+- [Sanitization Scanner (`ps1`)](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/sanitize-scan.ps1): PowerShell parity scanner.
+- [Reusable GitHub Actions Gate](https://github.com/HelperSetu/coding-playbooks/blob/v0.2.0/.github/workflows/sanitize.yml): Call via `uses: HelperSetu/coding-playbooks/.github/workflows/sanitize.yml@v0.2.0`.
+- [Contributing & Licensing Policy](https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/CONTRIBUTING.md): Apache-2.0 IP compliance, attribution, and public-safety rules.

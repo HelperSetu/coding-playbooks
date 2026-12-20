@@ -1,15 +1,38 @@
 {
-  "command-safety-guard": {
+  "safety-guard": {
     "PreToolUse": [
       {
         "matcher": "run_command",
         "hooks": [
           {
             "type": "command",
-            "command": "./scripts/pre-tool-guard.sh",
+            "command": "node ./scripts/pre-tool-safety.js",
             "timeout": 10
           }
         ]
+      }
+    ]
+  },
+  "code-quality-and-formatting": {
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./scripts/post-tool-format.js",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  },
+  "turn-completion-guard": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./scripts/stop-verify.js",
+        "timeout": 20
       }
     ]
   }

@@ -1,0 +1,23 @@
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
+# Strict Flutter/Dart static analysis baseline.
+
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    use_build_context_synchronously: error
+    depend_on_referenced_packages: error
+    unused_import: warning
+    dead_code: warning
+
+linter:
+  rules:
+    - always_declare_return_types
+    - avoid_print
+    - prefer_const_constructors
+    - prefer_final_locals
+    - unawaited_futures

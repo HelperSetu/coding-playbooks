@@ -1,0 +1,25 @@
+#!/usr/bin/env sh
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+# Portable Husky pre-commit baseline: branch check, secret scan, and staged lint/format.
+
+set -eu
+
+# 1. Branch name validation (optional: point to your local script or validate-branch-name)
+if [ -f "./scripts/check-branch-name.mjs" ]; then
+  node ./scripts/check-branch-name.mjs
+fi
+
+# 2. Secret scan on staged files
+STAGED_FILES="$(git diff --name-only --cached --diff-filter=ACM)"
+if [ -n "$STAGED_FILES" ]; then
+  if command -v npx >/dev/null 2>&1 && [ -f ".secretlintrc.json" ]; then
+    printf '%s\n' "$STAGED_FILES" | xargs npx --no-install secretlint --maskSecrets --secretlintignore .gitignore
+  elif [ -f "./scripts/sanitize-scan.sh" ]; then
+    sh ./scripts/sanitize-scan.sh .
+  fi
+fi
+
+# 3. Staged lint/format (optional if lint-staged is configured)
+if [ -f "package.json" ] && grep -q '"lint-staged"' package.json 2>/dev/null; then
+  npx --no-install lint-staged
+fi

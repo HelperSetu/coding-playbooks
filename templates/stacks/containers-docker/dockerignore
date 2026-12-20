@@ -1,0 +1,15 @@
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+.venv
+venv
+dist
+build
+coverage
+*.log
+.DS_Store
+Thumbs.db

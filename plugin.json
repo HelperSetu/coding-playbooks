@@ -1,8 +1,8 @@
 {
   "name": "coding-playbooks",
   "displayName": "Coding Playbooks",
-  "version": "0.1.1",
-  "description": "Tool-agnostic, URI-addressable skills (SKILL.md), AGENTS.md rules, agent personas, Git hooks, CI workflows, and sanitization scripts for agentic and non-agentic coding.",
+  "version": "0.2.0",
+  "description": "Tool-agnostic, URI-addressable skills (SKILL.md), AGENTS.md rules, stack playbooks, agent personas, Git/agentic hooks, CI workflows, and sanitization scripts.",
   "author": {
     "name": "HelperSetu"
   },
@@ -10,7 +10,7 @@
   "repository": "https://github.com/HelperSetu/coding-playbooks",
   "suggestedPrompts": [
     "Audit this repository for secrets, local paths, and license compliance before publishing",
-    "Run a repo hygiene and PR readiness review across recent changes",
-    "Perform a language-agnostic code and architecture review on the current diff"
+    "Audit project dependencies and build a phased safe upgrade plan",
+    "Run a monorepo hygiene, contract-sync, or stack verification check on recent changes"
   ]
 }

@@ -125,7 +125,7 @@ for src in $FILES_CSV; do
     mkdir -p "$out_dir"
     fetch_url "$url" > "$out"
     case "$src" in
-      *.sh|hooks/git/*)
+      *.sh|*.py|hooks/git/*|templates/husky-pre-commit)
         chmod +x "$out" 2>/dev/null || true
         ;;
     esac

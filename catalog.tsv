@@ -1,17 +1,40 @@
 # kind	id	default_target	base_prefix	files_csv	description
 skill	public-sanitization	.agents/skills/public-sanitization	skills/public-sanitization/	skills/public-sanitization/SKILL.md	Audit a repository or diff for secrets, local paths, internal names, and license compliance before publishing.
 skill	repo-hygiene	.agents/skills/repo-hygiene	skills/repo-hygiene/	skills/repo-hygiene/SKILL.md	Stack-agnostic repository hygiene and pull-request readiness checklist.
+skill	safe-dependency-upgrade	.agents/skills/safe-dependency-upgrade	skills/safe-dependency-upgrade/	skills/safe-dependency-upgrade/SKILL.md,skills/safe-dependency-upgrade/scripts/audit_dependencies.py	Audit, research breaking changes, dry-run, and safely upgrade dependencies across polyglot projects.
+skill	monorepo-hygiene	.agents/skills/monorepo-hygiene	skills/monorepo-hygiene/	skills/monorepo-hygiene/SKILL.md	Polyglot monorepo verification, boundary audits, affected checks, and failure triage.
+skill	contract-sync	.agents/skills/contract-sync	skills/contract-sync/	skills/contract-sync/SKILL.md	Synchronize shared API and data-model contracts across TypeScript, Python, and Dart/Flutter.
+skill	stacks/typescript-node	.agents/skills/typescript-node	skills/stacks/typescript-node/	skills/stacks/typescript-node/SKILL.md	Strict TypeScript and Node.js backend playbook covering DTOs, auth guards, Prisma, and verification.
+skill	stacks/python-fastapi	.agents/skills/python-fastapi	skills/stacks/python-fastapi/	skills/stacks/python-fastapi/SKILL.md	Python 3.12+ and FastAPI playbook covering async I/O, Pydantic v2, Alembic, Ruff, and strict Mypy.
+skill	stacks/astro	.agents/skills/astro	skills/stacks/astro/	skills/stacks/astro/SKILL.md	Astro web playbook covering Zero-JS defaults, Content Layer API, server:defer islands, and astro check.
+skill	stacks/flutter-dart	.agents/skills/flutter-dart	skills/stacks/flutter-dart/	skills/stacks/flutter-dart/SKILL.md	Flutter and Dart playbook covering StatelessWidget structure, async safety, 300-LOC splits, and Drift sync.
+skill	stacks/containers-docker	.agents/skills/containers-docker	skills/stacks/containers-docker/	skills/stacks/containers-docker/SKILL.md	Containers and Docker playbook covering multi-stage builds, non-root execution, signals, and secret safety.
 agent	code-reviewer	.agents/agents	agents/	agents/code-reviewer.md	Language-agnostic senior code reviewer persona focused on correctness, security, and maintainability.
 agent	architecture-reviewer	.agents/agents	agents/	agents/architecture-reviewer.md	Stack-agnostic architecture and boundary reviewer persona.
 rule	AGENTS	.	rules/	rules/AGENTS.md	Universal engineering rules for agentic and human coding workflows.
 rule	security-and-hygiene	.agents/rules	rules/	rules/security-and-hygiene.md	Baseline secret management, path validation, least-privilege, and clean logging rules.
+rule	monorepo	.agents/rules	rules/	rules/monorepo.md	Polyglot monorepo boundaries, lockfile integrity, caching, and verification rules.
+rule	stacks/typescript-node	.agents/rules	rules/stacks/	rules/stacks/typescript-node.md	TypeScript and Node.js strict typing, naming, error handling, and logging rules.
+rule	stacks/python-fastapi	.agents/rules	rules/stacks/	rules/stacks/python-fastapi.md	Python 3.12+ and FastAPI strict typing, async I/O, security, and verification rules.
+rule	stacks/astro	.agents/rules	rules/stacks/	rules/stacks/astro.md	Astro Zero-JS baseline, Content Layer schemas, server islands, and astro:env rules.
+rule	stacks/flutter-dart	.agents/rules	rules/stacks/	rules/stacks/flutter-dart.md	Flutter and Dart strict analysis, StatelessWidget, async BuildContext, and modularity rules.
+rule	stacks/containers-docker	.agents/rules	rules/stacks/	rules/stacks/containers-docker.md	Containers and Docker non-root execution, multi-stage builds, signals, and secret-safety rules.
 workflow	release-checklist	docs/workflows	workflows/guides/	workflows/guides/release-checklist.md	Stack-agnostic pre-release, tagging, and post-release verification checklist.
 workflow	incident-triage	docs/workflows	workflows/guides/	workflows/guides/incident-triage.md	Universal framework for stabilizing, diagnosing, and following up on incidents.
 hook	git/pre-commit	.git/hooks	hooks/git/	hooks/git/pre-commit	Git pre-commit hook blocking staged .env files, secrets, private keys, and local paths.
 hook	git/commit-msg	.git/hooks	hooks/git/	hooks/git/commit-msg	Git commit-msg hook enforcing concise, non-empty commit subject lines.
-hook	agentic	.agents	hooks/agentic/	hooks/agentic/hooks.json,hooks/agentic/scripts/pre-tool-guard.sh,hooks/agentic/scripts/pre-tool-guard.ps1	Portable PreToolUse lifecycle hook template and cross-platform command safety guard.
+hook	git/branch-name	.git/hooks	hooks/git/	hooks/git/branch-name,hooks/git/check-branch-name.mjs	Branch-naming convention validator (POSIX sh hook and Node.js ESM helper).
+hook	agentic	.agents	hooks/agentic/	hooks/agentic/hooks.json,hooks/agentic/scripts/pre-tool-safety.js,hooks/agentic/scripts/post-tool-format.js,hooks/agentic/scripts/stop-verify.js,hooks/agentic/scripts/pre-tool-guard.sh,hooks/agentic/scripts/pre-tool-guard.ps1	Unified agentic lifecycle hooks (safety gate, auto-formatter, stop hook) in Node.js, sh, and PowerShell.
 script	sanitize-scan	scripts	scripts/	scripts/sanitize-scan.sh,scripts/sanitize-scan.ps1	Zero-dependency POSIX sh and PowerShell public-sanitization and secret scanner.
 template	editorconfig	.	templates/	templates/editorconfig	Cross-editor formatting baseline template.
 template	gitignore.common	.	templates/	templates/gitignore.common	Common .gitignore baseline covering secrets, OS artifacts, and IDE state.
 template	env.example	.	templates/	templates/env.example.template	Safe .env.example placeholder template.
 template	pull_request_template	.github	templates/	templates/pull_request_template.md	Stack-agnostic GitHub pull request checklist template.
+template	pre-commit-config	.	templates/	templates/pre-commit-config.yaml	Polyglot pre-commit framework baseline with gitleaks and actionlint.
+template	secretlintrc	.	templates/	templates/secretlintrc.json	Secretlint recommended preset configuration template.
+template	husky-pre-commit	.husky	templates/	templates/husky-pre-commit	Portable Husky pre-commit baseline running branch check, secret scan, and lint-staged.
+template	stacks/typescript-node	.	templates/stacks/typescript-node/	templates/stacks/typescript-node/tsconfig.strict.json	Strict TypeScript compiler baseline (tsconfig.strict.json).
+template	stacks/python-fastapi	.	templates/stacks/python-fastapi/	templates/stacks/python-fastapi/pyproject.ruff-mypy.toml	Ruff, strict Mypy, and async Pytest configuration snippet for pyproject.toml.
+template	stacks/astro	.	templates/stacks/astro/	templates/stacks/astro/content.config.template.ts	Astro Content Layer API Zod schema baseline template.
+template	stacks/flutter-dart	.	templates/stacks/flutter-dart/	templates/stacks/flutter-dart/analysis_options.strict.yaml	Strict Flutter/Dart analysis_options.yaml baseline.
+template	stacks/containers-docker	.	templates/stacks/containers-docker/	templates/stacks/containers-docker/Dockerfile.multi-stage,templates/stacks/containers-docker/dockerignore	Multi-stage non-root Dockerfile and .dockerignore baseline templates.
