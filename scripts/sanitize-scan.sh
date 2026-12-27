@@ -100,7 +100,8 @@ if [ -n "${SANITIZE_EXTRA_PATTERNS:-}" ]; then
 fi
 
 # GNU grep reads \d as a plain d, and .NET has no [[:digit:]].
-if grep '^custom ' "$WORK/rules" | grep -qE '\\[dD]|\[:[a-z]+:\]'; then
+# A doubled backslash is a literal one, so it is removed before looking.
+if grep '^custom ' "$WORK/rules" | sed 's/\\\\//g' | grep -qE '\\[dD]|\[:[a-z]+:\]'; then
   die 'custom patterns must work in both POSIX ERE and .NET regex: write [0-9], not \d or [[:digit:]]'
 fi
 

@@ -10,7 +10,7 @@ const { gitRule } = require('./git-rules.js');
 const { fsRule, DEVICE, DISK } = require('./fs-rules.js');
 const { dataRule } = require('./data-rules.js');
 
-const KEYWORDS = new Set(['{', '}', '!', 'if', 'then', 'else', 'elif', 'while', 'until', 'do', 'time']);
+const KEYWORDS = new Set(['{', '%{', '}', '!', 'if', 'then', 'else', 'elif', 'while', 'until', 'do', 'time']);
 const ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'ash', 'fish']);
 /** Launcher name -> options that consume the following word. */
@@ -53,9 +53,15 @@ function unwrap(words) {
   for (;;) {
     while (at < words.length && (KEYWORDS.has(words[at]) || ASSIGNMENT.test(words[at]))) at += 1;
     if (at >= words.length) return { program: '', args: [], ...fed };
+    // PowerShell allows a script block brace against the command: `%{rm $_}`.
+    const head = words[at].replace(/^(%?\{)+/, '');
     // `\rm` and `C:\tools\git.exe` must still be recognised.
-    const program = programName(words[at].replace(/^\\(?=\w+$)/, ''));
-    if (!Object.hasOwn(WRAPPERS, program)) return { program, args: words.slice(at + 1), ...fed };
+    const program = programName(head.replace(/^\\(?=\w+$)/, ''));
+    if (!Object.hasOwn(WRAPPERS, program)) {
+      const args = words.slice(at + 1);
+      if (head !== words[at] && args.length) args.push(args.pop().replace(/\}$/, ''));
+      return { program, args, ...fed };
+    }
     let i = at + 1;
     while (i < words.length && (words[i].startsWith('-') || ASSIGNMENT.test(words[i]))) {
       i += WRAPPERS[program].includes(words[i]) ? 2 : 1;

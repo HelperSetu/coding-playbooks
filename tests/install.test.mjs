@@ -142,6 +142,14 @@ for (const [name, install] of Object.entries(installers)) {
       assert.equal(fs.existsSync(path.join(dir, '.claude/settings.json')), false);
     });
 
+    it('installs into the folder it was started in when the path has brackets', async (t) => {
+      const odd = path.join(tmpDir(t), 'app', '[slug]');
+      fs.mkdirSync(odd, { recursive: true });
+      const res = await install(odd, { kind: 'skill', id: 'repo-hygiene' });
+      assert.equal(res.code, 0, res.out);
+      assert.ok(fs.existsSync(path.join(odd, '.agents/skills/repo-hygiene/SKILL.md')), res.out);
+    });
+
     it('produces git hooks that actually run', async (t) => {
       const { dir, git } = gitRepo(t);
       for (const id of ['git/pre-commit', 'git/commit-msg', 'git/branch-name']) {

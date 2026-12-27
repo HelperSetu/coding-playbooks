@@ -86,7 +86,8 @@ function Get-Rules {
     }
     foreach ($pattern in $custom) {
         # GNU grep reads \d as a plain d, and .NET has no [[:digit:]].
-        if ($pattern -cmatch '\\[dD]|\[:[a-z]+:\]') {
+        # A doubled backslash is a literal one, so it is removed before looking.
+        if (($pattern -replace '\\\\', '') -cmatch '\\[dD]|\[:[a-z]+:\]') {
             throw 'custom patterns must work in both POSIX ERE and .NET regex: write [0-9], not \d or [[:digit:]]'
         }
         # The pattern may itself be private, so it never appears in the error.

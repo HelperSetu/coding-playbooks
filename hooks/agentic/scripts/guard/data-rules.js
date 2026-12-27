@@ -10,23 +10,36 @@ const SQL_BYSTANDERS = new Set([
   'git', 'gh', 'grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'findstr', 'select-string', 'echo',
   'printf', 'write-output', 'write-host', 'cat', 'less', 'head', 'tail', 'sed', 'awk', 'truncate',
 ]);
+/** Piped text stays text when everything downstream is one of these. */
+const TEXT_FILTERS = new Set([
+  'head', 'tail', 'grep', 'egrep', 'fgrep', 'rg', 'wc', 'sort', 'uniq', 'less', 'more', 'cut', 'tr',
+  'tee', 'column', 'nl', 'cat', 'sed', 'awk', 'jq', 'findstr', 'select-string', 'select-object',
+  'sort-object', 'measure-object', 'format-table', 'out-host', 'out-null',
+]);
 /** Their arguments are test names. */
 const TEST_RUNNERS = new Set(['jest', 'vitest', 'pytest', 'mocha', 'ava', 'playwright', 'cypress']);
-/** What makes piped text run as SQL. */
-const SQL_CLIENTS = new Set([
-  'psql', 'mysql', 'mariadb', 'sqlite3', 'sqlcmd', 'osql', 'invoke-sqlcmd', 'cockroach',
-  'clickhouse', 'clickhouse-client', 'duckdb', 'pgcli', 'mycli', 'usql', 'snowsql', 'bq', 'prisma',
-  'supabase',
-]);
+/** Programs that start another tool named in their arguments. */
+const TOOL_RUNNERS = new Set(['npx', 'bunx', 'npm', 'pnpm', 'yarn', 'bun', 'uv', 'poetry', 'pipenv']);
 
 const nameOf = (word) =>
   word.split(/[\\/]/).pop().toLowerCase().replace(/\.(exe|cmd|bat)$/, '').replace(/@.*$/, '');
 
-function reachesSqlClient(command) {
-  for (let next = command.pipedTo; next; next = next.pipedTo) {
-    if (next.words.join(' ').split(/\s+/).some((word) => SQL_CLIENTS.has(nameOf(word)))) return true;
+/** Only the program being run counts: a database may be called `pytest`. */
+function runsTests(program, args) {
+  if (TEST_RUNNERS.has(program)) return true;
+  if (/^(python[\d.]*|py)$/.test(program)) {
+    return args[0] === '-m' && TEST_RUNNERS.has(args[1]);
   }
-  return false;
+  if (!TOOL_RUNNERS.has(program)) return false;
+  const tool = args.find((arg) => !arg.startsWith('-') && !['exec', 'run', 'dlx', 'x'].includes(arg));
+  return tool === 'test' || (tool !== undefined && TEST_RUNNERS.has(nameOf(tool)));
+}
+
+function staysText(command) {
+  for (let next = command.pipedTo; next; next = next.pipedTo) {
+    if (!TEXT_FILTERS.has(nameOf(next.words[0] ?? ''))) return false;
+  }
+  return true;
 }
 
 const has = (args, ...names) => args.some((arg) => names.includes(arg));
@@ -84,9 +97,8 @@ function dataRule(program, args, command) {
   const prismaReason = prisma(words);
   if (prismaReason) return prismaReason;
 
-  const mentionsOnly = SQL_BYSTANDERS.has(program) ||
-    words.some((word) => TEST_RUNNERS.has(nameOf(word)));
-  const speaksSql = !mentionsOnly || reachesSqlClient(command);
+  const mentionsOnly = SQL_BYSTANDERS.has(program) || runsTests(program, args);
+  const speaksSql = !mentionsOnly || !staysText(command);
   if (speaksSql && SQL.test(`${words.join(' ')}\n${command.heredoc}`)) {
     return 'Destructive SQL statement.';
   }

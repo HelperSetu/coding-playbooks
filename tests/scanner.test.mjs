@@ -211,6 +211,16 @@ for (const [name, scan] of Object.entries(SCANNERS)) {
       }
     });
 
+    it('accepts a literal backslash before a d', (t) => {
+      const dir = tmpDir(t);
+      write(dir, 'a.txt', 'fine\n');
+      write(dir, '.sanitize-patterns', 'ACME\\\\deploy\nD:\\\\Documents\\\\acme\n\\\\data\\\\acme\n');
+      const { code, out } = scan(dir);
+      assert.equal(code, 0, out);
+      write(dir, 'b.txt', 'run as ACME\\deploy now\n');
+      assert.equal(scan(dir).code, 1);
+    });
+
     it('ignores blank and indented comment lines in the pattern file', (t) => {
       const dir = tmpDir(t);
       write(dir, 'a.txt', 'three   spaces and a # mark\n');

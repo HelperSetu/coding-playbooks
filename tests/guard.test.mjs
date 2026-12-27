@@ -165,6 +165,21 @@ const ASK_AFTER_QUOTING = [
   'find . -print0 | xargs -0 -I {} rm -rf {}',
   'ls | xargs -I % rm -rf ./%',
   'echo "drop table users" | docker exec -i db psql -U app',
+  // A database or host named after a test runner is still a database.
+  'psql -U postgres -d pytest -c "DROP SCHEMA public CASCADE"',
+  'psql -d cypress -c "DROP TABLE users"',
+  'mysql jest -e "drop database prod"',
+  'psql postgres://u@localhost/vitest -c "truncate table orders"',
+  'mysql -h ava -e "drop table x"',
+  // Anything that is not a known text filter may run what is piped into it.
+  'echo "drop table users" | python manage.py dbshell',
+  'echo "drop table users" | rails db',
+  'echo "drop table users" | heroku pg:psql',
+  'echo "drop table users" | turso db shell mydb',
+  'echo "drop table users" | $PSQL "$DATABASE_URL"',
+  'Get-ChildItem | ForEach-Object {Remove-Item $_ -Recurse -Force}',
+  'gci | %{ rm $_ -r -fo }',
+  'gci | %{rm $_ -r}',
 ];
 const ALLOW_AFTER_QUOTING = [
   'git commit -m "$(cat <<\'EOF\'\nfix: don\'t crash on git push --force\nEOF\n)" && git push',
@@ -181,6 +196,11 @@ const ALLOW_AFTER_QUOTING = [
   'npx vitest run -t "drop table"',
   'pytest -k "drop table"',
   'python -m pytest -k "drop table"',
+  'uv run pytest -k "drop table"',
+  'npm test -- -t "drop table"',
+  'echo "drop table users" | tee migrations/drop.sql',
+  'echo "drop table users" | grep table | wc -l',
+  'gci | %{ $_.Name }',
   'terraform plan -destroy',
   'terraform -chdir=infra plan -destroy -out=tfplan',
 ];

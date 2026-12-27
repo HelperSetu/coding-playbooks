@@ -94,6 +94,12 @@ function Get-Conflicts {
     }
 }
 
+# Started with -File inside a folder such as `[slug]`, Windows PowerShell moves
+# to its own install folder. The process directory is still the right one.
+if ($PWD.ProviderPath -eq $PSHOME -and [Environment]::CurrentDirectory -ne $PSHOME) {
+    Set-Location -LiteralPath ([Environment]::CurrentDirectory)
+}
+
 $rawBase = if ($BaseUrl) { $BaseUrl } else { "https://raw.githubusercontent.com/$Repo/$Ref" }
 $catalog = Invoke-RestMethod -Uri "$rawBase/catalog.json" -UseBasicParsing
 
