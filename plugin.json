@@ -1,7 +1,7 @@
 {
   "name": "coding-playbooks",
   "displayName": "Coding Playbooks",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Tool-agnostic, URI-addressable skills (SKILL.md), AGENTS.md rules, stack playbooks, agent personas, Git/agentic hooks, CI workflows, and sanitization scripts.",
   "author": {
     "name": "HelperSetu"
