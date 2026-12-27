@@ -61,8 +61,14 @@ digitalocean-token do[opr]_v1_[a-f0-9]{64}
 shopify-token shp(at|ca|pa|ss)_[a-fA-F0-9]{32}
 supabase-secret (sb_secret_[A-Za-z0-9_-]{20,}|sbp_[a-f0-9]{40})
 azure-storage-key AccountKey=[A-Za-z0-9+/]{80,}
+openrouter-key sk-or-v1-[a-f0-9]{64}
+groq-key (^|[^A-Za-z0-9_])gsk_[A-Za-z0-9]{40,}
+xai-key (^|[^A-Za-z0-9_-])xai-[A-Za-z0-9]{40,}
+replicate-token (^|[^A-Za-z0-9_])r8_[A-Za-z0-9]{30,}
+aws-secret-access-key [Aa][Ww][Ss]_?[Ss][Ee][Cc][Rr][Ee][Tt]_?[Aa][Cc][Cc][Ee][Ss][Ss]_?[Kk][Ee][Yy]["']?[ ]*[:=][ ]*["']?[A-Za-z0-9/+]{40}
+supabase-service-role-jwt eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*(InJvbGUiOiJzZXJ2aWNlX3JvbGUi|Jyb2xlIjoic2VydmljZV9yb2xlI|icm9sZSI6InNlcnZpY2Vfcm9sZS)[A-Za-z0-9_-]*\.[A-Za-z0-9_-]{20,}
 private-key BEGIN [A-Z0-9 ]{0,30}PRIVATE KEY
-credential-url (mongodb(\+srv)?|postgres(ql)?|mysql|mariadb|rediss?|amqps?|nats|smtps?|ftps?|https?)://[^/@ "'`]*:[^/@ "'`]+@[^/ "'`]+
+credential-url (mongodb(\+srv)?|postgres(ql)?|mysql|mariadb|rediss?|amqps?|nats|smtps?|ftps?|https?)(\+[a-z0-9]+)?://[^/@ "'`]*:[^/@ "'`]+@[^/ "'`]+
 unix-home-path /(Users|home)/[A-Za-z0-9._-]+/
 windows-home-path [A-Za-z]:\\{1,2}Users\\{1,2}[A-Za-z0-9._-]+\\
 RULES
@@ -78,8 +84,9 @@ ALLOWED
 if [ -f .sanitize-patterns ]; then
   while IFS= read -r line || [ -n "$line" ]; do
     line="${line%"$CR"}"
-    case "$line" in
-      "" | [[:space:]]*"#"* | "#"*) continue ;;
+    # Blank lines and comments, indented or not.
+    case "${line#"${line%%[![:space:]]*}"}" in
+      "" | "#"*) continue ;;
     esac
     printf 'custom %s\n' "$line" >> "$WORK/rules"
   done < .sanitize-patterns
@@ -90,6 +97,11 @@ if [ -n "${SANITIZE_EXTRA_PATTERNS:-}" ]; then
     sed -E 's/[{]([0-9]*),([0-9]*)[}]/{\1;COMMA;\2}/g' |
     tr ',' '\n' |
     sed -e 's/;COMMA;/,/g' -e "s/$CR\$//" -e '/^[[:space:]]*$/d' -e 's/^/custom /' >> "$WORK/rules"
+fi
+
+# GNU grep reads \d as a plain d, and .NET has no [[:digit:]].
+if grep '^custom ' "$WORK/rules" | grep -qE '\\[dD]|\[:[a-z]+:\]'; then
+  die 'custom patterns must work in both POSIX ERE and .NET regex: write [0-9], not \d or [[:digit:]]'
 fi
 
 sed 's/^[^ ]* //' "$WORK/rules" > "$WORK/all"
@@ -164,11 +176,13 @@ collect() {
 }
 
 COUNT=0
+SKIPPED=0
 while IFS= read -r file || [ -n "$file" ]; do
   case "$file" in
     '"'*) die "cannot scan a file name with control characters: $file" ;;
   esac
   if is_ignored "$file"; then
+    SKIPPED=$((SKIPPED + 1))
     continue
   fi
   load "$file" || continue
@@ -184,6 +198,16 @@ while IFS= read -r file || [ -n "$file" ]; do
 
   collect "$file"
 done < "$WORK/files"
+
+if [ "$SKIPPED" -gt 0 ]; then
+  printf '%s file(s) skipped by .sanitizeignore.\n' "$SKIPPED"
+fi
+# A clean result for a tree nothing was read from would be a false pass, as with
+# an ignored directory or an ignore list that matches everything.
+if [ "$STAGED" -eq 0 ] && [ "$COUNT" -eq 0 ] &&
+  [ -n "$(find . -name .git -prune -o \( -type f -o -type l \) -print | head -n 1)" ]; then
+  die "no files were scanned, although the directory is not empty"
+fi
 
 : > "$WORK/findings"
 while read -r name regex; do

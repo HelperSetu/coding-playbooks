@@ -136,6 +136,17 @@ export const SECRETS = {
   'azure storage key': join('AccountName=a;Account', 'Key=', body(86), '=='),
   'unix home path': join('/', 'home/', 'jdoe/projects/app'),
   'windows home path': join('C:', '\\', 'Users', '\\', 'jdoe', '\\', 'app'),
+  'openrouter key': join('sk-or-', 'v1-', body(64, 'abcdef0123456789')),
+  'groq key': join('gs', 'k_', body(52)),
+  'xai key': join('xa', 'i-', body(80)),
+  'replicate token': join('r8', '_', body(37)),
+  'aws secret access key': join('aws_secret_access_', 'key = ', body(40)),
+  'supabase service role jwt': join(
+    'eyJ', body(33), '.',
+    Buffer.from('{"iss":"supabase","ref":"abc","role":"service_role","iat":1}').toString('base64url'),
+    '.', body(43),
+  ),
+  'sqlalchemy database url': join('postgresql+psycopg2://', 'admin:', 'Zk9q2LmN4x', '@db.acme.io/app'),
   'escaped windows home path': join('C:', '\\\\', 'Users', '\\\\', 'jdoe', '\\\\', 'app'),
 };
 

@@ -17,15 +17,17 @@ import {
 } from './helpers.mjs';
 
 const SCANNERS = {
-  sh: (dir, env, { staged } = {}) =>
+  sh: (dir, env, { staged, cwd } = {}) =>
     run(SH, [posix(repo('scripts/sanitize-scan.sh')), ...(staged ? ['--staged'] : []), posix(dir)], {
       env: { ...process.env, ...env },
+      cwd,
     }),
 };
 if (powershell) {
-  SCANNERS.ps1 = (dir, env, { staged } = {}) =>
+  SCANNERS.ps1 = (dir, env, { staged, cwd } = {}) =>
     run(powershell, psArgs(repo('scripts/sanitize-scan.ps1'), dir, ...(staged ? ['-Staged'] : [])), {
       env: { ...process.env, ...env },
+      cwd,
     });
 }
 
@@ -178,6 +180,63 @@ for (const [name, scan] of Object.entries(SCANNERS)) {
       assert.equal(scan(dir).code, 0);
       fs.symlinkSync(SECRETS['unix home path'] + '/x', `${dir}/leaky-link`);
       assert.equal(scan(dir).code, 1, 'the link target itself is committed content');
+    });
+
+    it('refuses to pass when it did not scan anything', (t) => {
+      const { dir } = gitRepo(t);
+      write(dir, 'a.txt', `${SECRETS['slack bot token']}\n`);
+      write(dir, '.sanitizeignore', '*\n');
+      assert.equal(scan(dir).code, 2);
+      write(dir, '.sanitizeignore', 'nothing\n');
+      write(dir, '.gitignore', 'dist/\n');
+      write(dir, 'dist/bundle.js', `${SECRETS['slack bot token']}\n`);
+      assert.equal(scan(`${dir}/dist`).code, 2);
+      assert.equal(scan(tmpDir(t)).code, 0, 'an empty directory has nothing to miss');
+    });
+
+    it('says how many files the ignore list skipped', (t) => {
+      const dir = tmpDir(t);
+      write(dir, 'a.txt', 'fine\n');
+      write(dir, 'b.log', 'fine\n');
+      write(dir, '.sanitizeignore', '*.log\n');
+      assert.match(scan(dir).out, /\b1 file\(s\) skipped by \.sanitizeignore/);
+    });
+
+    it('rejects patterns the two regex dialects read differently', (t) => {
+      const dir = tmpDir(t);
+      write(dir, 'a.txt', 'ACME-123456\n');
+      for (const pattern of ['ACME-\\d{6}', 'ACME-[[:digit:]]{6}']) {
+        write(dir, '.sanitize-patterns', `${pattern}\n`);
+        assert.equal(scan(dir).code, 2, pattern);
+      }
+    });
+
+    it('ignores blank and indented comment lines in the pattern file', (t) => {
+      const dir = tmpDir(t);
+      write(dir, 'a.txt', 'three   spaces and a # mark\n');
+      write(dir, '.sanitize-patterns', '   \n  # a comment\n\t\n');
+      const { code, out } = scan(dir);
+      assert.equal(code, 0, out);
+    });
+
+    it('does not print a private pattern that fails to compile', (t) => {
+      const dir = tmpDir(t);
+      write(dir, 'a.txt', 'fine\n');
+      const { code, out } = scan(dir, { SANITIZE_EXTRA_PATTERNS: 'secretclientname(' });
+      assert.equal(code, 2);
+      assert.doesNotMatch(out, /secretclientname/);
+    });
+
+    it('scans the directory it was started in when the path has brackets', (t) => {
+      const { dir, git } = gitRepo(t);
+      const odd = `${dir}/app/[slug]`;
+      write(odd, 'page.txt', `${SECRETS['slack bot token']}\n`);
+      for (const options of [{}, { staged: true }]) {
+        git('add', '-A');
+        const { code, out } = scan('.', {}, { ...options, cwd: odd });
+        assert.equal(code, 1, out);
+        assert.match(out, /page\.txt:1\b/);
+      }
     });
 
     it('rejects a root that does not exist', (t) => {

@@ -51,8 +51,14 @@ digitalocean-token do[opr]_v1_[a-f0-9]{64}
 shopify-token shp(at|ca|pa|ss)_[a-fA-F0-9]{32}
 supabase-secret (sb_secret_[A-Za-z0-9_-]{20,}|sbp_[a-f0-9]{40})
 azure-storage-key AccountKey=[A-Za-z0-9+/]{80,}
+openrouter-key sk-or-v1-[a-f0-9]{64}
+groq-key (^|[^A-Za-z0-9_])gsk_[A-Za-z0-9]{40,}
+xai-key (^|[^A-Za-z0-9_-])xai-[A-Za-z0-9]{40,}
+replicate-token (^|[^A-Za-z0-9_])r8_[A-Za-z0-9]{30,}
+aws-secret-access-key [Aa][Ww][Ss]_?[Ss][Ee][Cc][Rr][Ee][Tt]_?[Aa][Cc][Cc][Ee][Ss][Ss]_?[Kk][Ee][Yy]["']?[ ]*[:=][ ]*["']?[A-Za-z0-9/+]{40}
+supabase-service-role-jwt eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*(InJvbGUiOiJzZXJ2aWNlX3JvbGUi|Jyb2xlIjoic2VydmljZV9yb2xlI|icm9sZSI6InNlcnZpY2Vfcm9sZS)[A-Za-z0-9_-]*\.[A-Za-z0-9_-]{20,}
 private-key BEGIN [A-Z0-9 ]{0,30}PRIVATE KEY
-credential-url (mongodb(\+srv)?|postgres(ql)?|mysql|mariadb|rediss?|amqps?|nats|smtps?|ftps?|https?)://[^/@ "'`]*:[^/@ "'`]+@[^/ "'`]+
+credential-url (mongodb(\+srv)?|postgres(ql)?|mysql|mariadb|rediss?|amqps?|nats|smtps?|ftps?|https?)(\+[a-z0-9]+)?://[^/@ "'`]*:[^/@ "'`]+@[^/ "'`]+
 unix-home-path /(Users|home)/[A-Za-z0-9._-]+/
 windows-home-path [A-Za-z]:\\{1,2}Users\\{1,2}[A-Za-z0-9._-]+\\
 '@
@@ -79,7 +85,14 @@ function Get-Rules {
         $custom += @($env:SANITIZE_EXTRA_PATTERNS -split '\r?\n|,(?![0-9]*\})' | Where-Object { $_.Trim() })
     }
     foreach ($pattern in $custom) {
-        $rules.Add(@{ Name = "custom"; Regex = [regex]::new($pattern) })
+        # GNU grep reads \d as a plain d, and .NET has no [[:digit:]].
+        if ($pattern -cmatch '\\[dD]|\[:[a-z]+:\]') {
+            throw 'custom patterns must work in both POSIX ERE and .NET regex: write [0-9], not \d or [[:digit:]]'
+        }
+        # The pattern may itself be private, so it never appears in the error.
+        try { $regex = [regex]::new($pattern) }
+        catch { throw "invalid regular expression in custom patterns" }
+        $rules.Add(@{ Name = "custom"; Regex = $regex })
     }
     return $rules
 }
@@ -128,22 +141,28 @@ function Read-Content {
     if ($Staged) {
         $type = & git cat-file -t ":./$File"
         if ($type -ne "blob") { return $null }
-        $temp = [System.IO.Path]::GetTempFileName()
-        try {
-            # Start-Process keeps the bytes intact, unlike the PowerShell pipeline.
-            $spec = '":./' + ($File -replace '"', '\"') + '"'
-            $proc = Start-Process git -ArgumentList @("cat-file", "blob", $spec) -NoNewWindow -Wait `
-                -PassThru -RedirectStandardOutput $temp -WorkingDirectory (Get-Location).ProviderPath
-            if ($proc.ExitCode -ne 0) { throw "cannot read staged file: $File" }
-            $bytes = [System.IO.File]::ReadAllBytes($temp)
-        }
-        finally {
-            Remove-Item -LiteralPath $temp -Force
-        }
+        # A redirected stream keeps the bytes intact, unlike the PowerShell pipeline,
+        # and Start-Process cannot start in a folder such as `[slug]`.
+        $info = New-Object System.Diagnostics.ProcessStartInfo
+        $info.FileName = "git"
+        $info.Arguments = 'cat-file blob ":./' + ($File -replace '"', '\"') + '"'
+        $info.WorkingDirectory = (Get-Location).ProviderPath
+        $info.UseShellExecute = $false
+        $info.RedirectStandardOutput = $true
+        $proc = [System.Diagnostics.Process]::Start($info)
+        $buffer = New-Object System.IO.MemoryStream
+        $proc.StandardOutput.BaseStream.CopyTo($buffer)
+        $proc.WaitForExit()
+        if ($proc.ExitCode -ne 0) { throw "cannot read staged file: $File" }
+        $bytes = $buffer.ToArray()
     }
     else {
-        if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return $null }
-        $bytes = [System.IO.File]::ReadAllBytes((Join-Path (Get-Location).ProviderPath $File))
+        $path = Join-Path (Get-Location).ProviderPath $File
+        $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+        if ($null -eq $item -or $item.PSIsContainer) { return $null }
+        # A link's target text is what gets committed; never follow it.
+        if ($item.LinkType -eq "SymbolicLink") { return [string]($item.Target | Select-Object -First 1) }
+        $bytes = [System.IO.File]::ReadAllBytes($path)
     }
     return [System.Text.Encoding]::UTF8.GetString($bytes).Replace("`0", "")
 }
@@ -172,6 +191,14 @@ function Find-Matches {
     }
 }
 
+function Test-HasFiles {
+    $base = (Get-Location).ProviderPath
+    $first = Get-ChildItem -LiteralPath $base -Recurse -File -Force |
+        Where-Object { $_.FullName.Substring($base.Length) -notmatch '(^|[\\/])\.git[\\/]' } |
+        Select-Object -First 1
+    return [bool]$first
+}
+
 function Invoke-Scan {
     $rules = Get-Rules
     $ignore = @()
@@ -184,8 +211,9 @@ function Invoke-Scan {
 
     $failed = $false
     $count = 0
+    $skipped = 0
     foreach ($file in (Get-FileList $inGit)) {
-        if ($ignore | Where-Object { $file -clike $_ }) { continue }
+        if ($ignore | Where-Object { $file -clike $_ }) { $skipped++; continue }
         $content = Read-Content $file
         if ($null -eq $content) { continue }
         $count++
@@ -203,6 +231,12 @@ function Invoke-Scan {
         }
     }
 
+    if ($skipped) { Write-Host "$skipped file(s) skipped by .sanitizeignore." }
+    # A clean result for a tree nothing was read from would be a false pass.
+    if (-not $Staged -and $count -eq 0 -and (Test-HasFiles)) {
+        throw "no files were scanned, although the directory is not empty"
+    }
+
     if ($failed) {
         Write-Host "`nSanitization check failed. Remove or parameterize flagged entries."
         return 1
@@ -212,6 +246,11 @@ function Invoke-Scan {
 }
 
 $exitCode = 2
+# Started with -File inside a folder such as `[slug]`, Windows PowerShell moves
+# to its own install folder. The process directory is still the right one.
+if (-not [System.IO.Path]::IsPathRooted($Root) -and $PWD.ProviderPath -eq $PSHOME) {
+    $Root = Join-Path ([Environment]::CurrentDirectory) $Root
+}
 try {
     Push-Location -LiteralPath $Root
     try { $exitCode = Invoke-Scan }
