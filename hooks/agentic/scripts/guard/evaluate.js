@@ -136,8 +136,10 @@ function scan(text, windows, depth) {
  * tried because the same hook serves POSIX shells and PowerShell.
  */
 function evaluate(commandLine) {
+  // Not inlined into `for…of`: CodeQL's parser reads the regex there as division.
+  const dialects = /[\\`]/.test(commandLine) ? [false, true] : [false];
   let complete = false;
-  for (const windows of /[\\`]/.test(commandLine) ? [false, true] : [false]) {
+  for (const windows of dialects) {
     const result = scan(commandLine, windows, 0);
     if (result.reason) return result.reason;
     complete ||= result.complete;
