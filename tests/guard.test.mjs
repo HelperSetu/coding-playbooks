@@ -143,13 +143,68 @@ export const ALLOW = [
   '',
 ];
 
+// Shapes found by review: heredocs and here-strings around ordinary commit
+// messages, cmd switch clusters and input-fed deletion.
+const ASK_AFTER_QUOTING = [
+  'git commit -m "$(cat <<\'EOF\'\nfix: don\'t crash\nEOF\n)" && git push --force',
+  'gh pr create --body "$(cat <<\'EOF\'\nIt\'s done (mostly\nEOF\n)" ; git reset --hard',
+  'echo "$(true # it\'s a comment\n)" && git reset --hard',
+  '(( mask = 1 << bits ))\ngit reset --hard',
+  'x=$((1 << shift))\ngit reset --hard',
+  "git commit -m @'\nfix: don't crash\n'@; git push --force",
+  'git commit -m @"\nsay "hi\n"@\ngit reset --hard',
+  "git commit -m @'\r\nit's fine\r\n'@\r\nRemove-Item -Recurse -Force .",
+  "echo $'it\\'s' && git reset --hard",
+  "echo 'unterminated && ls",
+  'rmdir /s/q .',
+  'rd /s/q C:\\',
+  'del /f/s/q .',
+  'Get-ChildItem | Remove-Item -Recurse -Force',
+  'gci | ri -r -fo',
+  'ls -A | xargs -I{} rm -rf {}',
+  'find . -print0 | xargs -0 -I {} rm -rf {}',
+  'ls | xargs -I % rm -rf ./%',
+  'echo "drop table users" | docker exec -i db psql -U app',
+];
+const ALLOW_AFTER_QUOTING = [
+  'git commit -m "$(cat <<\'EOF\'\nfix: don\'t crash on git push --force\nEOF\n)" && git push',
+  "git commit -m @'\nfix: don't run git reset --hard\n'@; git push",
+  "echo $'it\\'s fine'",
+  '(( count += 1 ))\nls',
+  'cd "C:\\work\\" ; dir',
+  'Remove-Item -Force .\\file.txt',
+  'Get-ChildItem *.tmp | Remove-Item -Force',
+  'ls | xargs -I{} cp {} backup/',
+  'grep -rn "drop table" . | head -20',
+  'git log --grep "truncate table" | head',
+  'jest -t "drop table"',
+  'npx vitest run -t "drop table"',
+  'pytest -k "drop table"',
+  'python -m pytest -k "drop table"',
+  'terraform plan -destroy',
+  'terraform -chdir=infra plan -destroy -out=tfplan',
+];
+
 describe('pre-tool safety guard', () => {
-  for (const command of ASK) {
+  for (const command of [...ASK, ...ASK_AFTER_QUOTING]) {
     it(`asks: ${command}`, () => assert.equal(decide(command), 'ask'));
   }
-  for (const command of ALLOW) {
+  for (const command of [...ALLOW, ...ALLOW_AFTER_QUOTING]) {
     it(`allows: ${JSON.stringify(command)}`, () => assert.equal(decide(command), 'allow'));
   }
+
+  it('keeps the arguments of a command sent as an array apart', () => {
+    const { stdout } = run(process.execPath, [GUARD], {
+      input: JSON.stringify({ tool_input: { command: ['bash', '-lc', 'git reset --hard'] } }),
+    });
+    assert.notEqual(JSON.parse(stdout).decision, 'allow');
+  });
+
+  it('answers a long hostile command well inside the hook timeout', () => {
+    const started = Date.now();
+    assert.equal(decide(`${'! '.repeat(60000)}git reset --hard`), 'ask');
+    assert.ok(Date.now() - started < 3000, `took ${Date.now() - started} ms`);
+  });
 
   it('asks when the payload cannot be parsed (fails closed)', () => {
     for (const input of ['not json', '']) {

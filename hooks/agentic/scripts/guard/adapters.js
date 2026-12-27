@@ -34,6 +34,9 @@ const ADAPTERS = {
 
 const SHELL_TOOLS = new Set(['bash', 'powershell', 'shell', 'run_command', 'run_shell_command']);
 
+/** Keeps each element of an argument array one word, so `bash -lc "…"` stays whole. */
+const quoted = (part) => /^[\w./:=@%+-]+$/.test(part) ? part : `'${String(part).replaceAll("'", "'\\''")}'`;
+
 /** @returns {{command: string} | {unreadable: true}} */
 function readCommand(payload) {
   if (payload === null || typeof payload !== 'object') return { unreadable: true };
@@ -47,7 +50,7 @@ function readCommand(payload) {
     return SHELL_TOOLS.has(tool) ? { unreadable: true } : { command: '' };
   }
   if (typeof value === 'string') return { command: value };
-  return { command: Array.isArray(value) ? value.join(' ') : JSON.stringify(value) };
+  return { command: Array.isArray(value) ? value.map(quoted).join(' ') : JSON.stringify(value) };
 }
 
 module.exports = { ADAPTERS, readCommand };

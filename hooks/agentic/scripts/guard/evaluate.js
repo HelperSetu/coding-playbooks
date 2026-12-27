@@ -24,6 +24,8 @@ const WRAPPERS = {
   stdbuf: ['-i', '-o', '-e'],
   xargs: ['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a'],
   nohup: [],
+  'foreach-object': [],
+  '%': [],
   command: [],
   builtin: [],
   exec: [],
@@ -33,23 +35,36 @@ const WRAPPERS = {
 const programName = (word) =>
   word.replace(/\\/g, '/').split('/').pop().toLowerCase().replace(/\.(exe|cmd|bat)$/, '');
 
+/** The replacement string of `xargs -I`, when one is used. */
+function placeholderOf(options) {
+  for (const [i, option] of options.entries()) {
+    if (option === '-I') return options[i + 1] ?? null;
+    const attached = /^(?:-I|-i|--replace=)(.+)$/.exec(option);
+    if (attached) return attached[1];
+    if (option === '-i' || option === '--replace') return '{}';
+  }
+  return null;
+}
+
 /** Strips keywords, assignments and launchers from the front of a command. */
 function unwrap(words) {
-  let rest = words;
-  let stdinTargets = false;
+  const fed = { stdinTargets: false, placeholder: null };
+  let at = 0;
   for (;;) {
-    while (rest.length && (KEYWORDS.has(rest[0]) || ASSIGNMENT.test(rest[0]))) rest = rest.slice(1);
-    if (!rest.length) return { program: '', args: [], stdinTargets };
+    while (at < words.length && (KEYWORDS.has(words[at]) || ASSIGNMENT.test(words[at]))) at += 1;
+    if (at >= words.length) return { program: '', args: [], ...fed };
     // `\rm` and `C:\tools\git.exe` must still be recognised.
-    const program = programName(rest[0].replace(/^\\(?=\w+$)/, ''));
-    if (!Object.hasOwn(WRAPPERS, program)) return { program, args: rest.slice(1), stdinTargets };
-    stdinTargets ||= program === 'xargs';
-    let i = 1;
-    while (i < rest.length && (rest[i].startsWith('-') || ASSIGNMENT.test(rest[i]))) {
-      i += WRAPPERS[program].includes(rest[i]) ? 2 : 1;
+    const program = programName(words[at].replace(/^\\(?=\w+$)/, ''));
+    if (!Object.hasOwn(WRAPPERS, program)) return { program, args: words.slice(at + 1), ...fed };
+    let i = at + 1;
+    while (i < words.length && (words[i].startsWith('-') || ASSIGNMENT.test(words[i]))) {
+      i += WRAPPERS[program].includes(words[i]) ? 2 : 1;
     }
-    if (program === 'timeout') i += 1; // the duration
-    rest = rest.slice(i);
+    if (program === 'xargs') {
+      fed.stdinTargets = true;
+      fed.placeholder = placeholderOf(words.slice(at + 1, i));
+    }
+    at = program === 'timeout' ? i + 1 : i; // timeout takes a duration first
   }
 }
 
@@ -75,33 +90,39 @@ function embedded(program, args, command) {
   return null;
 }
 
+const found = (reason) => ({ reason, complete: true });
+
 function check(command, windows, depth) {
   if (command.redirects.some((target) => DEVICE.test(target) && /\/(sd|nvme|hd|disk)/.test(target))) {
-    return DISK;
+    return found(DISK);
   }
-  const { program, args, stdinTargets } = unwrap(command.words);
-  if (!program) return null;
+  const { program, args, stdinTargets, placeholder } = unwrap(command.words);
+  if (!program) return found(null);
   if ((program === 'powershell' || program === 'pwsh') &&
       args.some((arg) => /^-e(nc(odedcommand)?)?$/i.test(arg))) {
-    return 'Encoded PowerShell command cannot be inspected.';
+    return found('Encoded PowerShell command cannot be inspected.');
   }
   const inner = embedded(program, args, command);
   if (inner && depth < MAX_DEPTH) {
     return scan(inner.text, inner.windows ?? windows, depth + 1);
   }
-  return (
+  const context = { stdinTargets, placeholder, piped: command.piped };
+  return found(
     (program === 'git' ? gitRule(args) : null) ??
-    fsRule(program, args, { stdinTargets }) ??
-    dataRule(program, args, command)
+      fsRule(program, args, context) ??
+      dataRule(program, args, command),
   );
 }
 
 function scan(text, windows, depth) {
-  for (const command of parse(text, { windows })) {
-    const reason = check(command, windows, depth);
-    if (reason) return reason;
+  const parsed = parse(text, { windows });
+  let { complete } = parsed;
+  for (const command of parsed.commands) {
+    const result = check(command, windows, depth);
+    if (result.reason) return result;
+    complete &&= result.complete;
   }
-  return null;
+  return { reason: null, complete };
 }
 
 /**
@@ -109,7 +130,13 @@ function scan(text, windows, depth) {
  * tried because the same hook serves POSIX shells and PowerShell.
  */
 function evaluate(commandLine) {
-  return scan(commandLine, false, 0) ?? (/[\\`]/.test(commandLine) ? scan(commandLine, true, 0) : null);
+  let complete = false;
+  for (const windows of /[\\`]/.test(commandLine) ? [false, true] : [false]) {
+    const result = scan(commandLine, windows, 0);
+    if (result.reason) return result.reason;
+    complete ||= result.complete;
+  }
+  return complete ? null : 'A quote or substitution is never closed, so this cannot be inspected.';
 }
 
 module.exports = { evaluate };

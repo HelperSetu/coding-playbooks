@@ -11,8 +11,13 @@ const DISK = 'This writes directly to a disk or filesystem.';
 const FIND_FILTERS = /^-(i?name|i?path|i?regex|i?wholename|newer|mtime|mmin|size|empty|user|perm)$/;
 const DEVICE = /^\/dev\/(?!null$|zero$|stdout$|stderr$|tty)/;
 
+// A short rm cluster, or an abbreviation of PowerShell's -Recurse. `-Force` is neither.
+const RECURSE_FLAG = /^(--recursive|-[dfiPrvx]*r[dfiPrvx]*|-r(e(c(u(r(se?)?)?)?)?)?(:\$true)?)$/i;
+/** PowerShell's current pipeline object. */
+const PIPELINE_ITEM = /^\$(_|\{_\}|PSItem)(\.\w+)?$/i;
+
 /** rm and Remove-Item, in both POSIX and PowerShell spellings. */
-function removeRule(args, { stdinTargets }) {
+function removeRule(args, { stdinTargets, placeholder, piped }) {
   let recursive = false;
   let literal = false;
   const targets = [];
@@ -20,13 +25,15 @@ function removeRule(args, { stdinTargets }) {
     if (!literal && arg === '--') literal = true;
     else if (!literal && arg === '--no-preserve-root') return RECURSIVE_DELETE;
     else if (!literal && arg.startsWith('-') && arg.length > 1) {
-      recursive ||= arg === '--recursive' || /^-[A-Za-z]*[rR]/.test(arg);
+      recursive ||= RECURSE_FLAG.test(arg);
     } else {
       targets.push(...arg.split(',').filter(Boolean));
     }
   }
   if (!recursive) return null;
-  if (targets.length === 0 && stdinTargets) {
+  const fromInput = (target) => PIPELINE_ITEM.test(target) ||
+    Boolean(placeholder && target.replace(/^\.[\\/]/, '').startsWith(placeholder));
+  if ((targets.length === 0 && (stdinTargets || piped)) || targets.some(fromInput)) {
     return 'Recursive deletion of paths read from standard input.';
   }
   return targets.some(broadKind) ? RECURSIVE_DELETE : null;
@@ -35,8 +42,11 @@ function removeRule(args, { stdinTargets }) {
 /** cmd.exe rd, rmdir, del and erase, which take /s for recursion. */
 function cmdRemoveRule(args, context) {
   const isSwitch = (arg) => /^\/[a-z](:.*)?$/i.test(arg);
-  if (args.some((arg) => /^\/s$/i.test(arg))) {
-    return args.filter((arg) => !isSwitch(arg)).some(broadKind) ? RECURSIVE_DELETE : null;
+  // cmd accepts switches run together, as in `/s/q`.
+  const separate = args.flatMap((arg) =>
+    /^(\/[a-z](:[^/]*)?){2,}$/i.test(arg) ? arg.match(/\/[a-z](:[^/]*)?/gi) : [arg]);
+  if (separate.some((arg) => /^\/s$/i.test(arg))) {
+    return separate.filter((arg) => !isSwitch(arg)).some(broadKind) ? RECURSIVE_DELETE : null;
   }
   // The same names are PowerShell aliases for Remove-Item.
   return removeRule(args, context);

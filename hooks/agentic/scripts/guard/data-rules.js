@@ -10,6 +10,24 @@ const SQL_BYSTANDERS = new Set([
   'git', 'gh', 'grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'findstr', 'select-string', 'echo',
   'printf', 'write-output', 'write-host', 'cat', 'less', 'head', 'tail', 'sed', 'awk', 'truncate',
 ]);
+/** Their arguments are test names. */
+const TEST_RUNNERS = new Set(['jest', 'vitest', 'pytest', 'mocha', 'ava', 'playwright', 'cypress']);
+/** What makes piped text run as SQL. */
+const SQL_CLIENTS = new Set([
+  'psql', 'mysql', 'mariadb', 'sqlite3', 'sqlcmd', 'osql', 'invoke-sqlcmd', 'cockroach',
+  'clickhouse', 'clickhouse-client', 'duckdb', 'pgcli', 'mycli', 'usql', 'snowsql', 'bq', 'prisma',
+  'supabase',
+]);
+
+const nameOf = (word) =>
+  word.split(/[\\/]/).pop().toLowerCase().replace(/\.(exe|cmd|bat)$/, '').replace(/@.*$/, '');
+
+function reachesSqlClient(command) {
+  for (let next = command.pipedTo; next; next = next.pipedTo) {
+    if (next.words.join(' ').split(/\s+/).some((word) => SQL_CLIENTS.has(nameOf(word)))) return true;
+  }
+  return false;
+}
 
 const has = (args, ...names) => args.some((arg) => names.includes(arg));
 
@@ -36,6 +54,8 @@ function docker(args) {
 }
 
 function terraform(args) {
+  // `plan -destroy` only previews.
+  if (args.find((arg) => !arg.startsWith('-')) === 'plan') return null;
   return has(args, 'destroy', '-destroy') ? 'This destroys managed infrastructure.' : null;
 }
 
@@ -64,7 +84,9 @@ function dataRule(program, args, command) {
   const prismaReason = prisma(words);
   if (prismaReason) return prismaReason;
 
-  const speaksSql = !SQL_BYSTANDERS.has(program) || command.pipedTo !== null;
+  const mentionsOnly = SQL_BYSTANDERS.has(program) ||
+    words.some((word) => TEST_RUNNERS.has(nameOf(word)));
+  const speaksSql = !mentionsOnly || reachesSqlClient(command);
   if (speaksSql && SQL.test(`${words.join(' ')}\n${command.heredoc}`)) {
     return 'Destructive SQL statement.';
   }

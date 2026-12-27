@@ -482,6 +482,7 @@
         "hooks/agentic/scripts/guard/fs-rules.js",
         "hooks/agentic/scripts/guard/git-rules.js",
         "hooks/agentic/scripts/guard/paths.js",
+        "hooks/agentic/scripts/guard/quoting.js",
         "hooks/agentic/scripts/guard/shell-words.js",
         "hooks/agentic/scripts/post-tool-format.js"
       ],
@@ -511,6 +512,7 @@
         "hooks/agentic/scripts/guard/fs-rules.js:.claude/hooks/playbooks/guard/fs-rules.js",
         "hooks/agentic/scripts/guard/git-rules.js:.claude/hooks/playbooks/guard/git-rules.js",
         "hooks/agentic/scripts/guard/paths.js:.claude/hooks/playbooks/guard/paths.js",
+        "hooks/agentic/scripts/guard/quoting.js:.claude/hooks/playbooks/guard/quoting.js",
         "hooks/agentic/scripts/guard/shell-words.js:.claude/hooks/playbooks/guard/shell-words.js",
         "hooks/agentic/scripts/post-tool-format.js:.claude/hooks/playbooks/post-tool-format.js"
       ],
@@ -539,6 +541,7 @@
         "hooks/agentic/scripts/guard/fs-rules.js:.codex/hooks/playbooks/guard/fs-rules.js",
         "hooks/agentic/scripts/guard/git-rules.js:.codex/hooks/playbooks/guard/git-rules.js",
         "hooks/agentic/scripts/guard/paths.js:.codex/hooks/playbooks/guard/paths.js",
+        "hooks/agentic/scripts/guard/quoting.js:.codex/hooks/playbooks/guard/quoting.js",
         "hooks/agentic/scripts/guard/shell-words.js:.codex/hooks/playbooks/guard/shell-words.js"
       ],
       "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/hooks/agentic/codex/hooks.json",
@@ -566,6 +569,7 @@
         "hooks/agentic/scripts/guard/fs-rules.js:.cursor/hooks/playbooks/guard/fs-rules.js",
         "hooks/agentic/scripts/guard/git-rules.js:.cursor/hooks/playbooks/guard/git-rules.js",
         "hooks/agentic/scripts/guard/paths.js:.cursor/hooks/playbooks/guard/paths.js",
+        "hooks/agentic/scripts/guard/quoting.js:.cursor/hooks/playbooks/guard/quoting.js",
         "hooks/agentic/scripts/guard/shell-words.js:.cursor/hooks/playbooks/guard/shell-words.js",
         "hooks/agentic/scripts/post-tool-format.js:.cursor/hooks/playbooks/post-tool-format.js"
       ],
@@ -594,6 +598,7 @@
         "hooks/agentic/scripts/guard/fs-rules.js:.gemini/hooks/playbooks/guard/fs-rules.js",
         "hooks/agentic/scripts/guard/git-rules.js:.gemini/hooks/playbooks/guard/git-rules.js",
         "hooks/agentic/scripts/guard/paths.js:.gemini/hooks/playbooks/guard/paths.js",
+        "hooks/agentic/scripts/guard/quoting.js:.gemini/hooks/playbooks/guard/quoting.js",
         "hooks/agentic/scripts/guard/shell-words.js:.gemini/hooks/playbooks/guard/shell-words.js",
         "hooks/agentic/scripts/post-tool-format.js:.gemini/hooks/playbooks/post-tool-format.js"
       ],

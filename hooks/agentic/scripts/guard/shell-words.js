@@ -6,36 +6,24 @@
  */
 'use strict';
 
-const MAX_DEPTH = 8;
-const HEREDOC = /^<<-?[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([A-Za-z0-9_.-]+))/;
+const { heredocAt, heredocBody, hereStringAt, ansiString, closingParen } = require('./quoting.js');
 
-/** Returns the index of the parenthesis closing the one opened before `from`. */
-function closingParen(text, from) {
-  let depth = 1;
-  let quote = '';
-  for (let i = from; i < text.length; i += 1) {
-    const ch = text[i];
-    if (quote) {
-      if (ch === quote) quote = '';
-    } else if (ch === "'" || ch === '"') quote = ch;
-    else if (ch === '(') depth += 1;
-    else if (ch === ')') {
-      depth -= 1;
-      if (depth === 0) return i;
-    }
-  }
-  return text.length;
-}
+const MAX_DEPTH = 8;
 
 /**
- * @returns {{words: string[], redirects: string[], heredoc: string, pipedTo: object|null}[]}
  * With `windows`, backslash is literal and backtick is the escape character.
+ * `complete` is false when a quote or substitution is never closed.
+ * @returns {{complete: boolean, commands: {words: string[], redirects: string[],
+ *   heredoc: string, piped: boolean, pipedTo: object|null}[]}}
  */
 function parse(text, { windows = false } = {}, depth = 0) {
   const commands = [];
   const nested = [];
   const pending = []; // heredocs waiting for their body
-  let command = { words: [], redirects: [], heredoc: '', pipedTo: null };
+  const blank = () => ({ words: [], redirects: [], heredoc: '', piped: false, pipedTo: null });
+  let command = blank();
+  let complete = true;
+  let arithmetic = false;
   let word = null;
   let quote = '';
   let redirect = false;
@@ -55,27 +43,28 @@ function parse(text, { windows = false } = {}, depth = 0) {
     redirect = false;
     const done = command;
     if (done.words.length === 0 && done.redirects.length === 0) return;
-    command = { words: [], redirects: [], heredoc: '', pipedTo: null };
-    if (piped) done.pipedTo = command;
+    command = blank();
+    if (piped) {
+      done.pipedTo = command;
+      command.piped = true;
+    }
     commands.push(done);
   };
   const substitute = (body) => {
-    if (depth < MAX_DEPTH) nested.push(...parse(body, { windows }, depth + 1));
+    if (depth >= MAX_DEPTH) return;
+    const inner = parse(body, { windows }, depth + 1);
+    nested.push(...inner.commands);
+    complete &&= inner.complete;
+  };
+  const substituteAll = (body) => {
+    for (const match of body.matchAll(/\$\(([^()]*)\)/g)) substitute(match[1]);
   };
   const readHeredocs = () => {
     for (const { tag, owner, expands } of pending.splice(0)) {
-      const lines = [];
-      while (i < text.length) {
-        const end = text.indexOf('\n', i);
-        const line = text.slice(i, end === -1 ? text.length : end);
-        i = end === -1 ? text.length : end + 1;
-        if (line.trim() === tag) break;
-        lines.push(line);
-      }
-      owner.heredoc = lines.join('\n');
-      if (expands) {
-        for (const match of owner.heredoc.matchAll(/\$\(([^()]*)\)/g)) substitute(match[1]);
-      }
+      const { body, end } = heredocBody(text, i, tag);
+      i = end;
+      owner.heredoc = body;
+      if (expands) substituteAll(body);
     }
   };
 
@@ -101,7 +90,9 @@ function parse(text, { windows = false } = {}, depth = 0) {
       continue;
     }
     if (ch === '$' && next === '(') {
-      const end = closingParen(text, i + 2);
+      const close = closingParen(text, i + 2, windows);
+      complete &&= close !== -1;
+      const end = close === -1 ? text.length : close;
       substitute(text.slice(i + 2, end));
       push(text.slice(i, end + 1));
       i = end + 1;
@@ -109,6 +100,7 @@ function parse(text, { windows = false } = {}, depth = 0) {
     }
     if (!windows && ch === '`') {
       const end = text.indexOf('`', i + 1);
+      complete &&= end !== -1;
       const stop = end === -1 ? text.length : end;
       substitute(text.slice(i + 1, stop));
       push(text.slice(i, stop + 1));
@@ -119,6 +111,21 @@ function parse(text, { windows = false } = {}, depth = 0) {
       if (ch === '"') quote = '';
       else push(ch);
       i += 1;
+      continue;
+    }
+
+    const hereString = ch === '@' ? hereStringAt(text, i) : null;
+    if (hereString) {
+      push(hereString.body);
+      if (hereString.expands) substituteAll(hereString.body);
+      i = hereString.end;
+      continue;
+    }
+    if (!windows && ch === '$' && next === "'") {
+      const ansi = ansiString(text, i + 2);
+      complete &&= ansi.closed;
+      push(ansi.body);
+      i = ansi.end;
       continue;
     }
 
@@ -137,13 +144,11 @@ function parse(text, { windows = false } = {}, depth = 0) {
       readHeredocs();
       continue;
     } else if (ch === '<' && next === '<') {
-      const match = HEREDOC.exec(text.slice(i));
-      if (match) {
+      const heredoc = arithmetic ? null : heredocAt(text, i);
+      if (heredoc) {
         endWord();
-        const tag = match[1] ?? match[2] ?? match[3];
-        const expands = match[3] !== undefined && !match[0].includes('\\');
-        pending.push({ tag, owner: command, expands });
-        i += match[0].length;
+        pending.push({ tag: heredoc.tag, owner: command, expands: heredoc.expands });
+        i = heredoc.end;
         continue;
       }
       redirect = true;
@@ -160,6 +165,8 @@ function parse(text, { windows = false } = {}, depth = 0) {
       endCommand(!or);
       if (or || next === '&') i += 1;
     } else if (ch === ';' || ch === '&' || ch === '(' || ch === ')') {
+      if (ch === '(' && next === '(') arithmetic = true;
+      if (ch === ')' && next === ')') arithmetic = false;
       endCommand();
     } else {
       push(ch);
@@ -167,7 +174,7 @@ function parse(text, { windows = false } = {}, depth = 0) {
     i += 1;
   }
   endCommand();
-  return commands.concat(nested);
+  return { commands: commands.concat(nested), complete: complete && quote === '' };
 }
 
 module.exports = { parse, MAX_DEPTH };
