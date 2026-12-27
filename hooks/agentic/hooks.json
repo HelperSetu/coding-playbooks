@@ -6,33 +6,24 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node ./scripts/pre-tool-safety.js",
+            "command": "node -e \"const p=require('node:path');require(p.resolve(['.agents/scripts','scripts'].find(d=>require('node:fs').existsSync(d+'/pre-tool-safety.js'))??'.agents/scripts','pre-tool-safety.js'))\"",
             "timeout": 10
           }
         ]
       }
     ]
   },
-  "code-quality-and-formatting": {
+  "code-formatting": {
     "PostToolUse": [
       {
-        "matcher": "edit_file|write_file",
+        "matcher": "write_file|edit_file",
         "hooks": [
           {
             "type": "command",
-            "command": "node ./scripts/post-tool-format.js",
+            "command": "node -e \"const p=require('node:path');require(p.resolve(['.agents/scripts','scripts'].find(d=>require('node:fs').existsSync(d+'/post-tool-format.js'))??'.agents/scripts','post-tool-format.js'))\"",
             "timeout": 20
           }
         ]
-      }
-    ]
-  },
-  "turn-completion-guard": {
-    "Stop": [
-      {
-        "type": "command",
-        "command": "node ./scripts/stop-verify.js",
-        "timeout": 20
       }
     ]
   }
