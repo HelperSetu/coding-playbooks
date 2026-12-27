@@ -1,0 +1,9 @@
+# Hashes cover CPython 3.13 on Linux x86_64 (CI), Windows x86_64 and macOS arm64.
+coverage==7.18.1 \
+    --hash=sha256:2038fb278de50e50c8bd3521a93d8a58c5b5c49fec70df9ad676ff5bf6abd054 \
+    --hash=sha256:b88ffa985d90d00818293fe5cb71905dffc5b75c4ed3cfcaff66d0b7c534c5d4 \
+    --hash=sha256:bc797797d9b49b89fe0bfa9dc6bf4b4cfdcb4744c65745d8dfdd3a22c139c367
+ruff==0.17.8 \
+    --hash=sha256:8113402adfdac5d658656755bc8c56f457d28a9396aa6668c97d14df7f6a46d2 \
+    --hash=sha256:c7bd5ecaa7d7546b337e0219be60a935b1bb9ef390fa337c7879b691bc022824 \
+    --hash=sha256:c868910abb6414d441e2fd2107c26ab535f54989c9801db3779b15a4a35f92df

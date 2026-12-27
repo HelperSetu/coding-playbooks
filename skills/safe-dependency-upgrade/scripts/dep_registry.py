@@ -75,7 +75,7 @@ def parse_py_req(requirement: str) -> tuple[str, list[str], str]:
 
 def fetch_json(url: str) -> dict:
     # The callers only build https URLs on the two official registry hosts.
-    request = urllib.request.Request(url, headers={"User-Agent": "safe-dependency-upgrade/1.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": "safe-dependency-upgrade/1.0"})  # noqa: S310
     with urllib.request.urlopen(request, timeout=20) as response:  # noqa: S310
         return json.loads(response.read().decode("utf-8"))
 

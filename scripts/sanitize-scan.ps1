@@ -12,6 +12,8 @@ Directory to scan (tracked and not-ignored files inside a git work tree).
 Scan the content staged for commit instead of the working tree.
 #>
 [CmdletBinding()]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'Staged',
+    Justification = 'Read by the functions below.')]
 param(
     [string]$Root = ".",
     [switch]$Staged

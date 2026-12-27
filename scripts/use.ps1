@@ -10,6 +10,8 @@ files that differ are left alone unless -Force is given.
 .\use.ps1 -Ref v0.3.0 -Kind skill -Name public-sanitization
 #>
 [CmdletBinding()]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'TargetDir',
+    Justification = 'Read by the functions below.')]
 param(
     [string]$Repo = "HelperSetu/coding-playbooks",
     [string]$Ref = "main",

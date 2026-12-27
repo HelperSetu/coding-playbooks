@@ -29,6 +29,8 @@ kcov --merge "$OUT/merged" "$OUT"/runs/* >/dev/null
 REPORT="$(find "$OUT/merged" -name coverage.json | head -n 1)"
 [ -n "$REPORT" ] || { echo "shell coverage: no report produced" >&2; exit 1; }
 
+# The quoted program is JavaScript; the shell must not expand it.
+# shellcheck disable=SC2016
 FLOOR="$FLOOR" ROOT="$ROOT" node -e '
 const report = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
 for (const file of report.files) {

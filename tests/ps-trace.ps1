@@ -1,5 +1,9 @@
 # Runs $env:PS_COVERAGE_TARGET with the given arguments and records which of its
 # statement lines executed. Used only by the coverage run (tests/ps-coverage.mjs).
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '',
+    Justification = 'Breakpoint actions run outside this scope.')]
+param()
+
 $target = $env:PS_COVERAGE_TARGET
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($target, [ref]$null, [ref]$null)
 $lines = $ast.FindAll({
