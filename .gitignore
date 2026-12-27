@@ -37,3 +37,6 @@ __pycache__/
 node_modules/
 coverage/
 .coverage
+
+# Local code graph (graphify)
+graphify-out/

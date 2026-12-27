@@ -105,6 +105,24 @@
     },
     {
       "kind": "skill",
+      "id": "codebase-navigation-graphify",
+      "defaultTarget": ".agents/skills/codebase-navigation-graphify",
+      "basePrefix": "skills/codebase-navigation-graphify/",
+      "files": [
+        "skills/codebase-navigation-graphify/SKILL.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/skills/codebase-navigation-graphify/SKILL.md",
+      "tags": [
+        "code-graph",
+        "graphify",
+        "navigation",
+        "tokens",
+        "impact-analysis"
+      ],
+      "description": "Navigate any repository through a local graphify code graph: find definitions, callers and change impact without reading whole files."
+    },
+    {
+      "kind": "skill",
       "id": "stacks/typescript-node",
       "defaultTarget": ".agents/skills/typescript-node",
       "basePrefix": "skills/stacks/typescript-node/",
