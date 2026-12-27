@@ -42,6 +42,7 @@ Out of scope:
 - Deliberately split, encoded (e.g., base64), compressed, encrypted, or unknown-format credentials will not match built-in patterns.
 - Lines containing the inline marker `sanitize:allow` are skipped; misuse can hide real secrets.
 - Entries in `.sanitizeignore` bypass scanning for matching paths.
+- `.sanitizeignore`, `.sanitize-patterns`, the allow marker and any gitleaks configuration are read from the repository being scanned, so a pull request can change what its own gate checks. Require review for changes to them.
 
 ### Agentic command guard (`hooks/agentic/scripts/pre-tool-safety.js`)
 

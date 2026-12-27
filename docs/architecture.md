@@ -87,7 +87,8 @@ flowchart LR
    - `cursor`: `permission: "allow"` / `"ask"`.
    - `gemini`: empty output on allow; `decision: "deny"` (cannot prompt).
 2. **Tokenizer (`guard/shell-words.js`)**: Parses simple commands, quotes,
-   pipelines, redirections, and heredocs. `evaluate.js` tries POSIX quoting and,
+   pipelines and redirections, with `guard/quoting.js` finding where heredocs,
+   here-strings and quoted text end. `evaluate.js` tries POSIX quoting and,
    when `\` or `` ` `` appears, also Windows/PowerShell quoting.
 3. **Unwrapping (`guard/evaluate.js`)**: Strips shell keywords, env
    assignments, and launchers (`sudo`, `doas`, `env`, `nice`, `ionice`,
@@ -122,6 +123,8 @@ Both `sanitize-scan.sh` and `sanitize-scan.ps1` implement the same contract:
   - Default inside Git: `git ls-files --cached --others --exclude-standard`
     (tracked plus untracked non-ignored files).
   - Outside Git: recursive file walk skipping `.git/`.
+- **Links**: a symbolic link contributes its target text and is never followed.
+- **Empty results**: outside `--staged`, scanning no files in a non-empty directory exits `2`.
 - **Content loading**: NUL bytes are stripped before matching so UTF-16 and
   mixed-encoding files are searched rather than silently skipped.
 - **Rules**: Built-in `<name> <regex>` table kept identical between POSIX ERE
@@ -160,4 +163,4 @@ Both `sanitize-scan.sh` and `sanitize-scan.ps1` implement the same contract:
 - `sh tests/shell-coverage.sh`: `kcov` line coverage for `scripts/`, `hooks/`, `templates/` (Linux, 90% floor).
 - `node tests/ps-coverage.mjs`: PowerShell line tracing via `tests/ps-trace.ps1` (90% floor).
 - Python coverage in CI: 90% floor (`coverage report --show-missing --fail-under=90`) using hashed tools in [tests/requirements-ci.txt](../tests/requirements-ci.txt).
-- Full CI matrix in `.github/workflows/ci.yml`: ESLint, Ruff, ShellCheck, actionlint, PSScriptAnalyzer, Node/Python tests on Ubuntu/Windows/macOS, coverage jobs, full-history `gitleaks`, and `npm audit` / dependency review.
+- Full CI matrix in `.github/workflows/ci.yml`: ESLint, Ruff, ShellCheck, actionlint, PSScriptAnalyzer, Node/Python tests on Ubuntu/Windows/macOS, coverage jobs, full-history `gitleaks`, and `npm audit`. Dependency review runs when the repository variable `DEPENDENCY_REVIEW` is `true`, because it needs GitHub's dependency graph.

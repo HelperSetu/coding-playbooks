@@ -9,14 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - **Scanner (`scripts/sanitize-scan.sh`, `scripts/sanitize-scan.ps1`)**:
-  - Added broader credential format coverage across GitHub, GitLab, AWS, Google, Anthropic, OpenAI, generic `sk-` API keys, Stripe, webhook signing secrets, Slack (tokens, app tokens, webhooks), Discord webhooks, Telegram bot tokens, npm, PyPI, SendGrid, Hugging Face, Razorpay, Dodo Payments, Twilio, DigitalOcean, Shopify, Supabase, Azure Storage, private keys, credentialed URLs, and Unix/Windows home paths.
+  - Added broader credential format coverage across GitHub, GitLab, AWS, Google, Anthropic, OpenAI, generic `sk-` API keys, Stripe, webhook signing secrets, Slack (tokens, app tokens, webhooks), Discord webhooks, Telegram bot tokens, npm, PyPI, SendGrid, Hugging Face, Razorpay, Dodo Payments, Twilio, DigitalOcean, Shopify, Supabase, Azure Storage, OpenRouter, Groq, xAI, Replicate, AWS secret access keys, Supabase service-role tokens, private keys, credentialed URLs (including `scheme+driver://`), and Unix/Windows home paths.
   - Stopped printing matched secret values so CI logs never become a secondary leak.
   - Removed built-in self-exclusions; every matching file is scanned unless explicitly skipped via `.sanitizeignore` or `sanitize:allow`.
   - Scans untracked non-ignored files and strips NUL bytes so UTF-16 and binary text are searched instead of silently skipped.
-  - Fails closed with exit code `2` when the scan cannot complete (distinct from `1` for findings and `0` for clean).
+  - Fails closed with exit code `2` when the scan cannot complete (distinct from `1` for findings and `0` for clean), including when a non-empty directory yields no files to scan.
+  - Reports how many files `.sanitizeignore` skipped, never follows symbolic links, and never prints a custom pattern that fails to compile.
+  - Rejects `\d` and `[[:class:]]` in custom patterns, which the two regex dialects read differently.
 - **Command safety guard (`hooks/agentic/scripts/guard/`)**:
   - Rewrote the guard as a command parser (`shell-words.js`, `evaluate.js`, `git-rules.js`, `fs-rules.js`, `data-rules.js`, `paths.js`, `adapters.js`) instead of text matching; fails closed on unreadable payloads or missing Node.js.
   - Unwraps launchers (`sudo`, `doas`, `env`, `nice`, `ionice`, `timeout`, `stdbuf`, `xargs`, `nohup`, `command`, `builtin`, `exec`, `setsid`) and nested shell invocations (`sh -c`, `eval`, `iex`, `cmd /c`, `powershell -Command`); flags encoded PowerShell commands.
+  - Reads heredocs, PowerShell here-strings and `$'…'` so that an apostrophe in a commit message cannot hide later commands, and asks when a quote or substitution is never closed.
   - Clearly scoped as a safety net against accidental mistakes, not a sandbox.
 - **Installers (`scripts/use.sh`, `scripts/use.ps1`)**:
   - Download every file of a catalog entry into a temporary directory before writing anything.
@@ -57,7 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Dev-only `package.json` (consumers still need no dependencies).
   - `node:test` and Python `unittest` suites covering the scanner, guard, adapters, formatter, Git hooks, branch-name check, catalog, installer, and dependency audit.
   - Coverage runners: JavaScript 95% lines / 85% branches / 85% functions, shell 90% lines (`tests/shell-coverage.sh`, Linux + `kcov`), PowerShell 90% lines (`tests/ps-coverage.mjs`), Python 90% lines (`tests/requirements-ci.txt` for CI tooling).
-- **CI for this repository**: ESLint, Ruff, ShellCheck, actionlint and PSScriptAnalyzer; tests on Linux, Windows and macOS; coverage floors; full-history gitleaks; CodeQL; dependency review and Dependabot. Actions and downloaded tools are pinned by digest.
+- **CI for this repository**: ESLint, Ruff, ShellCheck, actionlint and PSScriptAnalyzer; tests on Linux, Windows and macOS; coverage floors; full-history gitleaks; CodeQL; Dependabot; and dependency review once the repository's dependency graph is enabled. Actions and downloaded tools are pinned by digest.
 - **Documentation**: Added `CHANGELOG.md`, `docs/architecture.md`, `docs/runbook.md`, decision records under `docs/adr/` and a pull request template.
 
 ### Changed

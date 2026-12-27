@@ -27,7 +27,7 @@ Routine maintenance and incident procedures for `coding-playbooks`.
 4. **Merge to `main` and wait for CI**:
    - `.github/workflows/validate-catalog.yml`: catalog parity and doc validation (`node scripts/catalog.mjs --check`).
    - `.github/workflows/sanitize.yml`: sanitization scanner + SHA-256-verified `gitleaks`.
-   - `.github/workflows/ci.yml`: ESLint, Ruff, ShellCheck, actionlint, PSScriptAnalyzer, tests across Ubuntu/Windows/macOS, coverage floors (JS 95% lines, Python 90%, PowerShell 90%, shell 90% via `kcov`), full-history `gitleaks`, `npm audit`, and PR dependency review.
+   - `.github/workflows/ci.yml`: ESLint, Ruff, ShellCheck, actionlint, PSScriptAnalyzer, tests across Ubuntu/Windows/macOS, coverage floors (JS 95% lines, Python 90%, PowerShell 90%, shell 90% via `kcov`), full-history `gitleaks` and `npm audit`. PR dependency review is skipped until the dependency graph is enabled and the repository variable `DEPENDENCY_REVIEW` is set to `true`.
 5. **Tag after merge**:
    ```sh
    git checkout main
