@@ -1,0 +1,189 @@
+// sanitize-scan.sh and sanitize-scan.ps1 must behave identically.
+import { describe, it, test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {
+  BENIGN,
+  SH,
+  SECRETS,
+  gitRepo,
+  posix,
+  powershell,
+  psArgs,
+  repo,
+  run,
+  tmpDir,
+  write,
+} from './helpers.mjs';
+
+const SCANNERS = {
+  sh: (dir, env, { staged } = {}) =>
+    run(SH, [posix(repo('scripts/sanitize-scan.sh')), ...(staged ? ['--staged'] : []), posix(dir)], {
+      env: { ...process.env, ...env },
+    }),
+};
+if (powershell) {
+  SCANNERS.ps1 = (dir, env, { staged } = {}) =>
+    run(powershell, psArgs(repo('scripts/sanitize-scan.ps1'), dir, ...(staged ? ['-Staged'] : [])), {
+      env: { ...process.env, ...env },
+    });
+}
+
+test('a PowerShell interpreter is available wherever CI requires parity', () => {
+  if (process.env.REQUIRE_PWSH) assert.ok(powershell, 'pwsh not found but REQUIRE_PWSH is set');
+});
+
+for (const [name, scan] of Object.entries(SCANNERS)) {
+  describe(`sanitize-scan.${name}`, () => {
+    it('detects every supported credential format and never echoes it', (t) => {
+      const dir = tmpDir(t);
+      const entries = Object.entries(SECRETS);
+      entries.forEach(([, value], i) => write(dir, `case-${i}.txt`, `x = "${value}"\n`));
+      const { code, out } = scan(dir);
+      assert.equal(code, 1, out);
+      const missed = entries.filter((_, i) => !new RegExp(`case-${i}\\.txt\\b`).test(out));
+      assert.deepEqual(missed.map(([label]) => label), []);
+      const leaked = entries.filter(([, value]) => out.includes(value));
+      assert.deepEqual(leaked.map(([label]) => label), [], 'matched values must be redacted');
+    });
+
+    it('passes placeholders, local dev URLs and ordinary prose', (t) => {
+      const dir = tmpDir(t);
+      write(dir, 'ok.txt', `${BENIGN.join('\n')}\n`);
+      const { code, out } = scan(dir);
+      assert.equal(code, 0, out);
+    });
+
+    it('reports the line number of a finding', (t) => {
+      const dir = tmpDir(t);
+      write(dir, 'a.txt', `one\ntwo\n${SECRETS['stripe live secret key']}\n`);
+      assert.match(scan(dir).out, /a\.txt:3\b/);
+    });
+
+    it('flags committed env files but not examples', (t) => {
+      const dir = tmpDir(t);
+      write(dir, '.env.example', 'A=1\n');
+      assert.equal(scan(dir).code, 0);
+      write(dir, 'svc/.env.local', 'A=1\n');
+      const { code, out } = scan(dir);
+      assert.equal(code, 1);
+      assert.match(out, /svc\/\.env\.local/);
+    });
+
+    it('scans tracked files with spaces and non-ASCII names', (t) => {
+      const { dir, git } = gitRepo(t);
+      write(dir, 'my notes.txt', `${SECRETS['slack bot token']}\n`);
+      write(dir, 'résumé.txt', `${SECRETS['stripe live secret key']}\n`);
+      git('add', '-A');
+      const { code, out } = scan(dir);
+      assert.equal(code, 1, out);
+      assert.match(out, /my notes\.txt/);
+      assert.match(out, /r.+sum.+\.txt/);
+    });
+
+    it('scans a UTF-16 file instead of skipping it as binary', (t) => {
+      const dir = tmpDir(t);
+      write(dir, 'wide.txt', Buffer.from(`k=${SECRETS['stripe live secret key']}\n`, 'utf16le'));
+      assert.equal(scan(dir).code, 1);
+    });
+
+    it('fails closed on an invalid custom pattern', (t) => {
+      const dir = tmpDir(t);
+      write(dir, 'a.txt', 'hello\n');
+      write(dir, '.sanitize-patterns', '([unclosed\n');
+      const { code, out } = scan(dir);
+      assert.equal(code, 2, out);
+    });
+
+    it('applies .sanitize-patterns and SANITIZE_EXTRA_PATTERNS, keeping {m,n} intact', (t) => {
+      const dir = tmpDir(t);
+      write(dir, 'a.txt', 'codename-bluefin\n');
+      write(dir, 'b.txt', 'ticket zz1234\n');
+      write(dir, '.sanitize-patterns', '# comment\ncodename-[a-z]+\n');
+      write(dir, '.sanitizeignore', '.sanitize-patterns\n');
+      const { code, out } = scan(dir, { SANITIZE_EXTRA_PATTERNS: 'zz[0-9]{2,6},never-there' });
+      assert.equal(code, 1, out);
+      assert.match(out, /a\.txt/);
+      assert.match(out, /b\.txt/);
+    });
+
+    it('honours .sanitizeignore globs and the inline allow marker', (t) => {
+      const dir = tmpDir(t);
+      write(dir, 'fixtures/x.txt', `${SECRETS['stripe live secret key']}\n`);
+      write(dir, 'doc.md', `${SECRETS['unix home path']} <!-- sanitize:allow -->\n`);
+      write(dir, '.sanitizeignore', 'fixtures/*\n');
+      const { code, out } = scan(dir);
+      assert.equal(code, 0, out);
+    });
+
+    it('has no hard-coded self-exclusions that would hide a consumer file', (t) => {
+      const dir = tmpDir(t);
+      write(dir, 'hooks/git/pre-commit', `T=${SECRETS['github classic token']}\n`);
+      assert.equal(scan(dir).code, 1);
+    });
+
+    it('scans files whose names contain glob metacharacters', (t) => {
+      const { dir, git } = gitRepo(t);
+      write(dir, 'pages/[id].txt', `${SECRETS['stripe live secret key']}\n`);
+      git('add', '-A');
+      assert.equal(scan(dir).code, 1);
+    });
+
+    it('reads CRLF pattern and ignore files', (t) => {
+      const dir = tmpDir(t);
+      write(dir, 'a.txt', 'codename-bluefin\n');
+      write(dir, 'skip/b.txt', 'codename-bluefin\n');
+      write(dir, '.sanitize-patterns', 'codename-[a-z]+\r\n');
+      write(dir, '.sanitizeignore', '.sanitize-patterns\r\nskip/*\r\n');
+      const { code, out } = scan(dir);
+      assert.equal(code, 1, out);
+      assert.match(out, /a\.txt/);
+      assert.doesNotMatch(out, /skip\/b\.txt/);
+    });
+
+    it('scans untracked files that are not ignored', (t) => {
+      const { dir } = gitRepo(t);
+      write(dir, 'new.txt', `${SECRETS['stripe live secret key']}\n`);
+      assert.equal(scan(dir).code, 1);
+      write(dir, '.gitignore', 'new.txt\n');
+      assert.equal(scan(dir).code, 0);
+    });
+
+    it('staged mode reads the index, not the working tree', (t) => {
+      const { dir, git } = gitRepo(t);
+      write(dir, 'sub dir/a b.txt', `${SECRETS['stripe live secret key']}\n`);
+      write(dir, '.env', 'A=1\n');
+      write(dir, '.env.example', 'A=1\n');
+      git('add', '-A');
+      write(dir, 'sub dir/a b.txt', 'cleaned but not re-staged\n');
+      write(dir, 'untracked.txt', `${SECRETS['slack bot token']}\n`);
+      const { code, out } = scan(dir, {}, { staged: true });
+      assert.equal(code, 1, out);
+      assert.match(out, /sub dir\/a b\.txt:1\b/);
+      assert.match(out, /env file detected: \.env\b/);
+      assert.doesNotMatch(out, /untracked|\.env\.example/);
+
+      git('rm', '-q', '-f', '--cached', '.env', 'sub dir/a b.txt');
+      assert.equal(scan(dir, {}, { staged: true }).code, 0);
+    });
+
+    it('staged mode fails closed outside a git work tree', (t) => {
+      assert.equal(scan(tmpDir(t), {}, { staged: true }).code, 2);
+    });
+
+    it('does not follow a symlink out of the repository', { skip: process.platform === 'win32' }, (t) => {
+      const outside = write(tmpDir(t), 'secret.txt', `${SECRETS['stripe live secret key']}\n`);
+      const dir = tmpDir(t);
+      fs.symlinkSync(outside, `${dir}/link`);
+      assert.equal(scan(dir).code, 0);
+      fs.symlinkSync(SECRETS['unix home path'] + '/x', `${dir}/leaky-link`);
+      assert.equal(scan(dir).code, 1, 'the link target itself is committed content');
+    });
+
+    it('rejects a root that does not exist', (t) => {
+      const dir = tmpDir(t);
+      fs.rmSync(dir, { recursive: true });
+      assert.notEqual(scan(dir).code, 0);
+    });
+  });
+}

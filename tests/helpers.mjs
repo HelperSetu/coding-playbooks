@@ -1,0 +1,158 @@
+// Shared test helpers. Zero third-party dependencies.
+import { spawnSync, spawn, execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const repo = (...parts) => path.join(ROOT, ...parts);
+
+/** Forward-slash path that both sh and PowerShell accept. */
+export const posix = (p) => p.replace(/\\/g, '/');
+
+export function tmpDir(t, prefix = 'pb-') {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+export function write(dir, rel, content) {
+  const file = path.join(dir, rel);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+  return file;
+}
+
+export const read = (dir, rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
+
+export function run(cmd, args, options = {}) {
+  const res = spawnSync(cmd, args, { encoding: 'utf8', ...options });
+  if (res.error) throw res.error;
+  return { code: res.status, out: `${res.stdout}${res.stderr}`, stdout: res.stdout };
+}
+
+/** Async variant, needed when the test process also serves HTTP. */
+export function runAsync(cmd, args, options = {}) {
+  return new Promise((resolve, reject) => {
+    const { input, ...rest } = options;
+    const child = spawn(cmd, args, rest);
+    let out = '';
+    child.stdout.on('data', (d) => (out += d));
+    child.stderr.on('data', (d) => (out += d));
+    child.on('error', reject);
+    child.on('close', (code) => resolve({ code, out }));
+    child.stdin.end(input ?? '');
+  });
+}
+
+export function gitRepo(t) {
+  const dir = tmpDir(t, 'pb-git-');
+  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: 'pipe' });
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.name', 'Test');
+  git('config', 'user.email', 'test@example.com');
+  git('config', 'commit.gpgsign', 'false');
+  git('config', 'core.autocrlf', 'false');
+  git('config', 'core.hooksPath', '.git/hooks');
+  return { dir, git };
+}
+
+function which(names) {
+  for (const name of names) {
+    const probe = spawnSync(name, ['-NoProfile', '-Command', 'exit 0'], { stdio: 'ignore' });
+    if (!probe.error && probe.status === 0) return name;
+  }
+  return null;
+}
+
+export const powershell = which(process.platform === 'win32' ? ['pwsh', 'powershell'] : ['pwsh']);
+
+export function psArgs(script, ...args) {
+  let file = script;
+  if (process.env.PLAYBOOKS_PS_COVERAGE_DIR) {
+    // The tracer takes the script from the environment so that `$args` keeps
+    // its parameter names when forwarded.
+    process.env.PS_COVERAGE_TARGET = script;
+    file = repo('tests/ps-trace.ps1');
+  }
+  return [
+    '-NoProfile',
+    '-NonInteractive',
+    ...(process.platform === 'win32' ? ['-ExecutionPolicy', 'Bypass'] : []),
+    '-File',
+    file,
+    ...args,
+  ];
+}
+
+// Synthetic credentials are assembled at run time so that no scanner (ours,
+// gitleaks, or the host's push protection) flags this test suite itself.
+const body = (n, alphabet = 'aB3dE6gH9jK2mN5pQ8sT1vW4yZ7') =>
+  Array.from({ length: n }, (_, i) => alphabet[i % alphabet.length]).join('');
+const join = (...parts) => parts.join('');
+
+export const SECRETS = {
+  'github classic token': join('gh', 'p_', body(36)),
+  'github app token': join('gh', 's_', body(36)),
+  'github fine-grained token': join('github_', 'pat_', body(22), '_', body(59)),
+  'github stateless app token': join('gh', 's_', '1234567_', 'eyJ', body(60), '.', body(80), '.', body(40)),
+  'gitlab routable token': join('gl', 'pat-', body(40), '.', '01.abc1234'),
+  'slack user token': join('xo', 'xp-', '123456789012-123456789012-123456789012-', body(32)),
+  'twilio api key': join('S', 'K', body(32, 'abcdef0123456789')),
+  'dodo payments key': join('dodo_', 'live_', body(32)),
+  'discord webhook': join('https://discord', '.com/api/webhooks/', '123456789012345678/', body(68)),
+  'stripe live secret key': join('sk_', 'live_', body(24)),
+  'stripe restricted key': join('rk_', 'live_', body(24)),
+  'stripe webhook secret': join('wh', 'sec_', body(32)),
+  'anthropic api key': join('sk-', 'ant-', 'api03-', body(40), '-', body(40), 'AA'),
+  'openai project key': join('sk-', 'proj-', body(40), '_', body(30)),
+  'openai service account key': join('sk-', 'svcacct-', body(40), '-', body(30)),
+  'openai legacy key': join('sk', '-', body(48)),
+  'slack bot token': join('xo', 'xb-', '123456789012-1234567890123-', body(24)),
+  'slack app token': join('xa', 'pp-1-', 'A0123456789-1234567890123-', body(40, 'abcdef0123456789')),
+  'slack webhook': join('https://hooks.', 'slack.com/services/', 'T0123456/B0123456/', body(24)),
+  'aws access key id': join('AK', 'IA', body(16, 'ABCDEFGHIJKLMNOP234567')),
+  'aws temporary key id': join('AS', 'IA', body(16, 'ABCDEFGHIJKLMNOP234567')),
+  'google api key': join('AI', 'za', body(35)),
+  'google oauth secret': join('GOC', 'SPX-', body(28)),
+  'gitlab token': join('gl', 'pat-', body(20)),
+  'npm token': join('np', 'm_', body(36)),
+  'pypi token': join('pypi-', 'AgEIcHlwaS5vcmc', body(60)),
+  'sendgrid key': join('S', 'G.', body(22), '.', body(43)),
+  'hugging face token': join('h', 'f_', body(34, 'abcdefghijklmnopqrstuvwxyz')),
+  'razorpay live key id': join('rzp_', 'live_', body(14)),
+  'digitalocean token': join('dop_', 'v1_', body(64, 'abcdef0123456789')),
+  'shopify token': join('shp', 'at_', body(32, 'abcdef0123456789')),
+  'supabase secret key': join('sb_', 'secret_', body(31)),
+  'telegram bot token': join('1234567890', ':AA', body(33)),
+  'private key block': join('-----BEGIN ', 'PRIVATE KEY-----'),
+  'encrypted private key block': join('-----BEGIN ENCRYPTED ', 'PRIVATE KEY-----'),
+  'pgp private key block': join('-----BEGIN PGP ', 'PRIVATE KEY BLOCK-----'),
+  'mongodb srv url': join('mongodb+srv://', 'admin:', 'S3cr3tPw0rd', '@cluster0.abcde.mongodb.net/db'),
+  'postgres url': join('postgres://', 'app:', 'Zk9q2LmN4x', '@db.internal.acme.io:5432/app'),
+  'redis url without user': join('rediss://', ':', 'Zk9q2LmN4x', '@cache.acme.io:6380'),
+  'https basic auth url': join('https://', 'deploy:', 'Zk9q2LmN4x', '@git.acme.io/repo.git'),
+  'azure storage key': join('AccountName=a;Account', 'Key=', body(86), '=='),
+  'unix home path': join('/', 'home/', 'jdoe/projects/app'),
+  'windows home path': join('C:', '\\', 'Users', '\\', 'jdoe', '\\', 'app'),
+  'escaped windows home path': join('C:', '\\\\', 'Users', '\\\\', 'jdoe', '\\\\', 'app'),
+};
+
+/** Values that look close to a rule but must not fail a build. */
+export const BENIGN = [
+  'DATABASE_URL=postgres://user:password@localhost:5432/app_dev',
+  'DATABASE_URL=postgres://app:app_dev@127.0.0.1:5432/app',
+  'url: postgres://${DB_USER}:${DB_PASSWORD}@db:5432/app',
+  'uri: mongodb+srv://<user>:<password>@cluster0.example.mongodb.net',
+  'see https://github.com/org/repo/blob/main/README.md',
+  'ssh://git@github.com/org/repo.git',
+  'task-runner-configuration-and-orchestration-settings',
+  'risk-assessment-of-the-dependency-upgrade-plan-phase',
+  'const sk = "sk-your-key-here";',
+  'AKIA is the prefix of an access key id',
+  'gh_token_placeholder',
+];
+
+/** The POSIX shell under test; the coverage run points this at a kcov wrapper. */
+export const SH = process.env.PLAYBOOKS_TEST_SH || 'sh';
