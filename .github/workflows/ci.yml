@@ -194,8 +194,10 @@ jobs:
       - name: npm audit (dev tooling only)
         run: npm audit --audit-level=moderate
 
+      # Needs the repository's dependency graph. Without it the API answers
+      # "Forbidden", so the step is switched on with a repository variable.
       - name: Review dependency changes
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && vars.DEPENDENCY_REVIEW == 'true'
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: moderate

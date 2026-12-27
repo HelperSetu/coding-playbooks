@@ -47,8 +47,9 @@ jobs:
             exit 1
           fi
 
-      # The scanner is never taken from the repository being scanned, so a pull
-      # request there cannot weaken its own gate.
+      # The scanner code is never taken from the repository being scanned. Its
+      # ignore list, custom patterns, allow markers and gitleaks config are, so
+      # changes to those need review like any other change to a gate.
       - name: Fetch the scanner that ships with this workflow
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

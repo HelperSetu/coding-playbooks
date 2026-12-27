@@ -8,10 +8,12 @@ import json
 import sys
 import tempfile
 import unittest
+import unittest.mock
+import urllib.parse
 import urllib.request
 from pathlib import Path
-from unittest import mock
 
+mock = unittest.mock
 SCRIPTS = Path(__file__).resolve().parents[1] / "skills/safe-dependency-upgrade/scripts"
 sys.path.insert(0, str(SCRIPTS))
 
@@ -32,7 +34,7 @@ PYPI = {
 def fake_urlopen(request, timeout=0):
     url = request.full_url
     name = url.rstrip("/").split("/")
-    if "registry.npmjs.org" in url:
+    if urllib.parse.urlsplit(url).hostname == "registry.npmjs.org":
         entry = NPM[name[-1]]
         meta = {"deprecated": entry.get("deprecated")}
         body = {
