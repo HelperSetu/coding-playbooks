@@ -68,6 +68,23 @@ function Save-Entry {
     return $plan
 }
 
+# Found before anything is written, so that an install is never left half done.
+function Assert-Writable {
+    param($Plan)
+    foreach ($item in $Plan) {
+        if (Test-Path -LiteralPath $item.Out -PathType Container) {
+            throw "a directory is in the way: $($item.Out); nothing was written"
+        }
+        $parent = Split-Path $item.Out -Parent
+        while ($parent) {
+            if (Test-Path -LiteralPath $parent -PathType Leaf) {
+                throw "not a directory: $parent; nothing was written"
+            }
+            $parent = Split-Path $parent -Parent
+        }
+    }
+}
+
 function Get-Conflicts {
     param($Plan)
     foreach ($item in $Plan) {
@@ -107,6 +124,7 @@ try {
         exit 0
     }
 
+    Assert-Writable $plan
     $conflicts = @(Get-Conflicts $plan)
     if ($conflicts -and -not $Force) {
         Write-Error ("These files already exist and differ; nothing was written:`n  " +
@@ -116,6 +134,11 @@ try {
     foreach ($item in $plan) {
         $null = New-Item -ItemType Directory -Path (Split-Path $item.Out -Parent) -Force
         Copy-Item -LiteralPath $item.Download -Destination $item.Out -Force
+        # Git ignores a hook that is not executable; Windows has no such bit.
+        if ([System.IO.Path]::DirectorySeparatorChar -eq '/' -and
+            $item.Source -match '\.(sh|py)$|^hooks/git/|^templates/husky-pre-commit$') {
+            & chmod +x $item.Out
+        }
         Write-Output "Installed $($item.Source) -> $($item.Out)"
     }
 }

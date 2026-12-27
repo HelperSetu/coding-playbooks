@@ -41,6 +41,18 @@ die() {
   exit 1
 }
 
+KIND=""
+ID=""
+positional() {
+  if [ -z "$KIND" ]; then
+    KIND="$1"
+  elif [ -z "$ID" ]; then
+    ID="$1"
+  else
+    die "unexpected argument: $1"
+  fi
+}
+
 while [ $# -gt 0 ]; do
   case "$1" in
     --repo)
@@ -77,7 +89,10 @@ while [ $# -gt 0 ]; do
       ;;
     --)
       shift
-      break
+      while [ $# -gt 0 ]; do
+        positional "$1"
+        shift
+      done
       ;;
     -*)
       printf 'Unknown option: %s\n' "$1" >&2
@@ -85,7 +100,8 @@ while [ $# -gt 0 ]; do
       exit 1
       ;;
     *)
-      break
+      positional "$1"
+      shift
       ;;
   esac
 done
@@ -108,6 +124,18 @@ safe_relative() {
   return 0
 }
 
+# Found before anything is written, so that an install is never left half done.
+check_writable() {
+  [ ! -d "$1" ] || die "a directory is in the way: $1; nothing was written"
+  parent="$(dirname "$1")"
+  while [ "$parent" != . ] && [ "$parent" != / ] && [ "$parent" != "$(dirname "$parent")" ]; do
+    if [ -e "$parent" ] && [ ! -d "$parent" ]; then
+      die "not a directory: $parent; nothing was written"
+    fi
+    parent="$(dirname "$parent")"
+  done
+}
+
 RAW_BASE="${BASE_URL:-https://raw.githubusercontent.com/$REPO/$REF}"
 CATALOG="$(fetch_url "$RAW_BASE/catalog.tsv")" || die "cannot fetch $RAW_BASE/catalog.tsv"
 
@@ -116,13 +144,10 @@ if [ "$LIST_ONLY" -eq 1 ]; then
   exit 0
 fi
 
-if [ $# -lt 2 ]; then
+if [ -z "$ID" ]; then
   usage >&2
   exit 1
 fi
-
-KIND="$1"
-ID="$2"
 
 ENTRY="$(printf '%s\n' "$CATALOG" | awk -F '\t' -v k="$KIND" -v i="$ID" '!/^#/ && $1 == k && $2 == i { print $0; exit }')"
 [ -n "$ENTRY" ] || die "catalog entry not found: kind=$KIND id=$ID (repo=$REPO ref=$REF)"
@@ -167,6 +192,7 @@ for spec in $FILES_CSV; do
   fetch_url "$RAW_BASE/$src" > "$WORK/$COUNT" || die "download failed: $RAW_BASE/$src"
 
   out="$DEST_ROOT/$rel"
+  [ "$PRINT_ONLY" -eq 1 ] || check_writable "$out"
   if [ "$PRINT_ONLY" -eq 0 ] && [ -e "$out" ] && ! cmp -s "$WORK/$COUNT" "$out"; then
     printf '  %s\n' "$out" >> "$WORK/conflicts"
   fi

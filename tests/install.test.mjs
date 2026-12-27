@@ -134,6 +134,14 @@ for (const [name, install] of Object.entries(installers)) {
       assert.notEqual((await install(tmpDir(t), { kind: 'skill', id: 'nope' })).code, 0);
     });
 
+    it('writes nothing when a directory it needs is a file', async (t) => {
+      const dir = tmpDir(t);
+      write(dir, '.claude/hooks', 'not a directory\n');
+      const res = await install(dir, { kind: 'hook', id: 'agentic/claude-code', force: true });
+      assert.notEqual(res.code, 0, res.out);
+      assert.equal(fs.existsSync(path.join(dir, '.claude/settings.json')), false);
+    });
+
     it('produces git hooks that actually run', async (t) => {
       const { dir, git } = gitRepo(t);
       for (const id of ['git/pre-commit', 'git/commit-msg', 'git/branch-name']) {
@@ -178,6 +186,16 @@ describe('use.sh command line', () => {
     assert.match(help.out, /Usage:/);
     assert.match((await use(dir, '--nope')).out, /Unknown option/);
     assert.equal((await use(dir, '--base-url', base, 'rule')).code, 1);
+  });
+
+  it('honours options placed after the kind and id, and rejects extra arguments', async (t) => {
+    const dir = tmpDir(t);
+    const printed = await use(dir, '--base-url', base, 'skill', 'repo-hygiene', '--print');
+    assert.equal(printed.code, 0, printed.out);
+    assert.match(printed.out, /name: repo-hygiene/);
+    assert.equal(fs.existsSync(path.join(dir, '.agents')), false);
+    assert.equal((await use(dir, '--base-url', base, 'skill', 'repo-hygiene', 'extra')).code, 1);
+    assert.equal(fs.existsSync(path.join(dir, '.agents')), false);
   });
 
   it('accepts --repo, --ref and the -- separator', async (t) => {
