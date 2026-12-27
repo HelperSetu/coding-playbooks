@@ -19,8 +19,13 @@ Use placeholders such as `<workspace>`, `<repo-url>`, `<user>`, and `$WORKSPACE_
 in documentation and examples, and run the sanitization scanner before committing:
 
 ```sh
-sh ./scripts/sanitize-scan.sh
+sh ./scripts/sanitize-scan.sh .
 ```
+
+The scanner has no built-in self-exclusions and exits `0` when clean, `1` on
+findings, or `2` if it could not complete. Any regex added to
+`scripts/sanitize-scan.sh` and `scripts/sanitize-scan.ps1` (or `.sanitize-patterns`)
+must be valid in **both POSIX ERE and .NET regex**.
 
 ## 2. Licensing & Intellectual Property Compliance
 
@@ -37,13 +42,44 @@ sh ./scripts/sanitize-scan.sh
 
 ## 3. Portability & Tool-Agnostic Authoring Guidelines
 
-- **No runtime lock-in**: Keep core skills, rules, agents, and guides focused on
-  standard Markdown, POSIX `sh`, PowerShell, Git, and open specifications rather than
-  proprietary tool internals.
-- **Relative links only**: Inside a skill or playbook directory, link helper files
-  with relative paths (`./scripts/...`, `./references/...`).
-- **Update `catalog.json`, `catalog.tsv`, and `llms.txt`**: Whenever adding, renaming,
-  or removing an item, update `catalog.json`, `catalog.tsv`, and `llms.txt` so remote URI
-  consumers and AI/search indexes stay in sync.
+- **No consumer dependencies**: Consumers must be able to fetch and use playbooks
+  without installing npm or Python packages. The root `package.json` is strictly
+  for repository development, linting, tests, and coverage.
+- **Relative links only**: Inside documentation and playbooks, link repository files
+  with relative paths (`./scripts/...`, `./docs/...`).
+- **Keep `catalog.json` as the source of truth**: Whenever adding, renaming, or
+  removing an item under `agents/`, `hooks/`, `rules/`, `skills/`, `templates/`, or
+  `workflows/`, update `catalog.json` and run:
+  ```sh
+  node scripts/catalog.mjs --write
+  node scripts/catalog.mjs --check
+  ```
+  `--write` regenerates `catalog.tsv` and every `rawUrl` field. `--check` verifies
+  file existence, safe paths, catalog parity, `plugin.json` version parity,
+  `CHANGELOG.md` section presence, relative links, raw URLs, pinned versions, and
+  catalog counts in docs.
+- **Pin published refs**: Docs (outside `docs/adr/` and `CHANGELOG.md`) must pin the
+  current release tag (`v0.3.0`).
 - **Immutability for remote consumers**: Breaking changes to published paths or
   contracts should ship under a new release tag (`vX.Y.Z`).
+
+## 4. Verification & Coverage Floors
+
+Run the applicable checks locally before opening a PR:
+
+```sh
+npm run lint                  # ESLint (--max-warnings=0)
+npm run catalog               # node scripts/catalog.mjs --check
+npm test                      # node:test + Python unittest
+npm run coverage              # JS coverage (95% lines, 85% branches, 85% functions)
+sh tests/shell-coverage.sh    # Shell coverage via kcov on Linux (90% lines)
+node tests/ps-coverage.mjs    # PowerShell coverage via line tracing (90% lines)
+sh ./scripts/sanitize-scan.sh .
+```
+
+Coverage floors for this repository:
+
+- JavaScript: **95% lines** (85% branches, 85% functions — enforced in `package.json`)
+- Shell (`scripts/`, `hooks/`, `templates/`): **90% lines** (`kcov`, Linux)
+- PowerShell: **90% lines** (`tests/ps-coverage.mjs`)
+- Python (`skills/safe-dependency-upgrade/scripts/`): **90%** (`coverage report --fail-under=90` in `.github/workflows/ci.yml`)

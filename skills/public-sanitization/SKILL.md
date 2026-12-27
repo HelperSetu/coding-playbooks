@@ -16,11 +16,25 @@ a public remote.
 
 1. **Run the automated hygiene scanner**
    - From a POSIX shell:
-     `sh ./scripts/sanitize-scan.sh`
-     (or run remotely via URI if not installed locally)
+     - Working tree (tracked + untracked non-ignored files):
+       `sh ./scripts/sanitize-scan.sh .`
+     - Staged commit content only:
+       `sh ./scripts/sanitize-scan.sh --staged .`
    - From Windows PowerShell:
-     `pwsh ./scripts/sanitize-scan.ps1` (or `powershell -File ./scripts/sanitize-scan.ps1`)
-   - Pass any repository-specific forbidden terms via `.sanitize-patterns` (one regex per line, excluded from commit if internal).
+     - Working tree:
+       `pwsh ./scripts/sanitize-scan.ps1` (or `powershell -File ./scripts/sanitize-scan.ps1`)
+     - Staged commit content only:
+       `powershell -File ./scripts/sanitize-scan.ps1 -Staged`
+     - If running remotely, **download to a file first** (`irm <url> -OutFile sanitize-scan.ps1; powershell -File .\sanitize-scan.ps1`); invoking it as a scriptblock would exit your shell.
+   - **Scanner behavior**:
+     - Exit codes: `0` clean, `1` findings, `2` scan could not complete (fail closed).
+     - Matched secret values are never printed, so CI logs do not become a second leak.
+     - NUL bytes are stripped before matching so UTF-16 and mixed-encoding text are scanned.
+     - No built-in self-exclusions; every non-ignored file is scanned.
+   - **Customization**:
+     - Add repository-specific forbidden regexes to `.sanitize-patterns` (one per line) or `SANITIZE_EXTRA_PATTERNS` (comma- or newline-separated, preserving `{m,n}` quantifiers). Patterns must be valid in **both POSIX ERE and .NET regex**.
+     - Skip non-sensitive paths with globs in `.sanitizeignore`.
+     - Suppress a known non-secret line with the inline marker `sanitize:allow` (use sparingly).
 
 2. **Verify git history, not just `HEAD`**
    - A clean working tree is not enough if secrets or internal files existed in earlier commits.
@@ -41,5 +55,6 @@ a public remote.
 
 5. **Confirm clean verification**
    - Re-run the scanner after all edits and confirm exit code `0` with zero findings.
+   - Remember: regex scanners do not replace dedicated tools like `gitleaks`, history purging, or rotating any exposed credential.
 
 > Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
