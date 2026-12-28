@@ -2,7 +2,7 @@
 .SYNOPSIS
 PreToolUse guard launcher for PowerShell. The rules live in pre-tool-safety.js so
 that there is one implementation; this needs Node.js on PATH.
-Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) - Star if useful.
+Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
 .EXAMPLE
 Get-Content payload.json | powershell -File pre-tool-guard.ps1 --format=claude-code
 #>

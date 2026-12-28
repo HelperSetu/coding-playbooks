@@ -16,7 +16,7 @@ Every file is **directly addressable by URI**—fetch, execute, or extend indivi
 
 ## Why Use `coding-playbooks`?
 
-- **Zero-clone remote consumption**: Reference any Markdown file, script, Git hook, or GitHub Actions `workflow_call` by pinned tag URI (e.g., `@v0.3.0`).
+- **Zero-clone remote consumption**: Reference any Markdown file, script, Git hook, or GitHub Actions `workflow_call` by pinned tag URI (e.g., `@v0.2.0`).
 - **Per-agent hook bundles & safety guard**: Separate hook configs for Antigravity, Claude Code, Codex, Cursor (also called Grok Build desktop), and Gemini CLI, backed by a command-parsing safety guard.
 - **Public-safe & compliance-first**: Built-in POSIX `sh` and PowerShell sanitization scanners (no matched values printed, exit `0`/`1`/`2`), plus **Apache-2.0** and `THIRD_PARTY_NOTICES.md` attribution hygiene.
 - **Symmetric stack bundles**: Each included stack (`typescript-node`, `python-fastapi`, `astro`, `flutter-dart`, `containers-docker`, `go`) ships a matched **Rule + Skill + Template** trio.
@@ -26,52 +26,53 @@ Every file is **directly addressable by URI**—fetch, execute, or extend indivi
 
 ## Quick Start — Use Any Playbook by URI (No Clone Needed)
 
-> **Tag note:** If the `v0.3.0` tag is not yet listed on the repository's tags page, substitute a commit SHA from `main`.
+> **Tag note:** The latest released tag is `v0.2.0`. Items and flags added after `v0.2.0` (unreleased — see [CHANGELOG.md](./CHANGELOG.md)) will 404 or be unavailable at `v0.2.0`: `skill codebase-navigation-graphify`, the `go` stack bundle, per-agent hook bundles (`agentic/claude-code`, `agentic/codex`, `agentic/cursor`, `agentic/gemini`), `use.sh --force`/`--base-url`, `use.ps1 -Force`/`-BaseUrl`, `sanitize-scan --staged`/`-Staged`, `git/branch-name` installing as `pre-push`, `git/pre-commit` bundling `sanitize-scan.sh`, template renaming, and `sanitize.yml` `gitleaks`/empty-`ref` inputs. Pin a commit SHA from `main` to use those before the next release tag is cut.
 
 ### 1. Discover everything in one request (`llms.txt` or `catalog.json`)
 
 ```sh
 # For AI agents & LLMs (GEO index)
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/llms.txt
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/llms.txt
 
 # Machine-readable catalog (JSON) or shell-friendly index (TSV)
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/catalog.json
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/catalog.json
 ```
 
 ### 2. Install a skill, rule, hook, or template into any repo
 
 ```sh
-# List All 47 available playbooks
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/scripts/use.sh | sh -s -- --ref v0.3.0 --list
+# List All 47 available playbooks (39 exist in v0.2.0)
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/use.sh | sh -s -- --ref v0.2.0 --list
 
 # Install universal engineering rules (AGENTS.md) or a skill
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/scripts/use.sh | sh -s -- --ref v0.3.0 rule AGENTS
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/scripts/use.sh | sh -s -- --ref v0.3.0 skill safe-dependency-upgrade
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/scripts/use.sh | sh -s -- --ref v0.3.0 skill codebase-navigation-graphify
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/use.sh | sh -s -- --ref v0.2.0 rule AGENTS
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/use.sh | sh -s -- --ref v0.2.0 skill safe-dependency-upgrade
+# Unreleased (not in v0.2.0; substitute a commit SHA after merge):
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/use.sh | sh -s -- --ref v0.2.0 skill codebase-navigation-graphify
 
-# Install Git hooks (pre-commit bundles sanitize-scan.sh; branch-name installs as pre-push)
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/scripts/use.sh | sh -s -- --ref v0.3.0 hook git/pre-commit
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/scripts/use.sh | sh -s -- --ref v0.3.0 hook git/branch-name
+# Install Git hooks (unreleased changes: pre-commit bundles sanitize-scan.sh; branch-name installs as pre-push)
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/use.sh | sh -s -- --ref v0.2.0 hook git/pre-commit
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/use.sh | sh -s -- --ref v0.2.0 hook git/branch-name
 ```
 
 **Windows PowerShell:**
 
 ```powershell
-irm https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/scripts/use.ps1 -OutFile use.ps1
-.\use.ps1 -Ref v0.3.0 -List
-.\use.ps1 -Ref v0.3.0 -Kind skill -Name safe-dependency-upgrade
+irm https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/use.ps1 -OutFile use.ps1
+.\use.ps1 -Ref v0.2.0 -List
+.\use.ps1 -Ref v0.2.0 -Kind skill -Name safe-dependency-upgrade
 ```
 
 ### 3. Run the public-sanitization & secret scan remotely
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/scripts/sanitize-scan.sh | sh
+curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/sanitize-scan.sh | sh
 ```
 
 **Windows PowerShell** (download to a file so `exit` does not close your shell):
 
 ```powershell
-irm https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/scripts/sanitize-scan.ps1 -OutFile sanitize-scan.ps1
+irm https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.2.0/scripts/sanitize-scan.ps1 -OutFile sanitize-scan.ps1
 powershell -File .\sanitize-scan.ps1
 ```
 
@@ -80,7 +81,7 @@ powershell -File .\sanitize-scan.ps1
 ```yaml
 jobs:
   sanitize:
-    uses: HelperSetu/coding-playbooks/.github/workflows/sanitize.yml@v0.3.0
+    uses: HelperSetu/coding-playbooks/.github/workflows/sanitize.yml@v0.2.0
 ```
 
 Read the full [Remote URI Consumption Guide](./docs/remote-usage.md) for agent hook bundles, pinning, merging existing configs, and customizing without forking.
@@ -112,9 +113,10 @@ Checked **2026-12-27**. Only **Claude Code 2.1.358** was verified inside the rea
 | **Cursor** *(Grok Build desktop)* | `.agents/skills` | Reads `AGENTS.md` | `hook agentic/cursor` (`.cursor/hooks.json`) | Guard + formatter; `failClosed: true` |
 | **Gemini CLI** | `.agents/skills` | Only via `context.fileName` setting | `hook agentic/gemini` (`.gemini/settings.json`) | Guard + formatter (denies, cannot ask). Stopped serving consumer-tier requests in June 2026; enterprise/API keys still work |
 | **Local Git & Shell** | — | — | `git/pre-commit`, `git/commit-msg`, `git/branch-name` | `pre-commit` needs `sanitize-scan.sh` next to it; `branch-name` installs as `pre-push` |
-| **GitHub Actions** | — | — | `.github/workflows/sanitize.yml@v0.3.0` | Reusable `workflow_call` gate |
+| **GitHub Actions** | — | — | `.github/workflows/sanitize.yml@v0.2.0` | Reusable `workflow_call` gate |
+| **Agentic guard** | — | — | `pre-tool-safety.js` | Catches mistakes; not a boundary against a determined agent |
 
-Agentic guard and formatter scripts require **Node.js** on `PATH` (or `PLAYBOOKS_NODE` for the `sh`/`ps1` launchers). The guard is a safety net against mistakes, **not a sandbox**.
+Agentic guard and formatter scripts require **Node.js** on `PATH` (or `PLAYBOOKS_NODE` for the `sh`/`ps1` launchers). The guard catches common mistakes; it is **not a sandbox and will not stop a determined agent**. The formatter never executes project-local `node_modules/prettier` unless the repository is opted in via `PLAYBOOKS_TRUSTED_REPOS`.
 
 Looking for official framework skills like **Angular** (`angular/skills`) or **Graphify**? See [External Ecosystem Links](./docs/ecosystem-links.md) — linked upstream rather than vendored.
 
@@ -149,5 +151,5 @@ Looking for official framework skills like **Angular** (`angular/skills`) or **G
 ### Share & Extend
 
 - ⭐ **Star this repo** (`HelperSetu/coding-playbooks`) if these skills, rules, or hooks saved you setup time.
-- 🔗 **Pin `@v0.3.0`** (or a commit SHA) when referencing URIs in CI or shared agent configs.
+- 🔗 **Pin `@v0.2.0`** (or a commit SHA) when referencing URIs in CI or shared agent configs.
 - 🛠️ **Extend & contribute back** generic, public-safe playbooks via pull request so every stack benefits.

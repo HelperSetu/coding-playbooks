@@ -13,9 +13,8 @@ of sensitive data in this public repository:
 
 | Version | Supported |
 | :--- | :--- |
-| `0.3.x` | Yes |
-| `0.2.x` | No — upgrade to `v0.3.0` |
-| `0.1.x` | No — upgrade to `v0.3.0` |
+| `0.2.x` | Yes |
+| `0.1.x` | No — upgrade to `v0.2.0` |
 
 ## Scope
 
@@ -46,7 +45,7 @@ Out of scope:
 
 ### Agentic command guard (`hooks/agentic/scripts/pre-tool-safety.js`)
 
-- It is a **safety net against accidental mistakes, not a sandbox**.
+- It is a **safety net that catches common mistakes, not a sandbox or a boundary against a determined agent**.
 - Deliberately obfuscated commands (built from variables, decoded at runtime, wrapped in external scripts, or invoked through unsupported tools) will get through.
 - It inspects parsed shell commands for known destructive patterns (`git`, filesystem/disk, Prisma/SQL, Docker/Podman, Terraform/OpenTofu, `kubectl`); it cannot determine whether a custom script or compiled binary performs destructive actions.
 - `sh` and `ps1` guard files are launchers requiring Node.js on `PATH` (or `PLAYBOOKS_NODE`); if Node.js or `pre-tool-safety.js` is missing, they fail closed.
@@ -57,6 +56,6 @@ Out of scope:
 
 Consumers referencing scripts or workflows by remote URI should:
 
-- Pin an immutable **release tag** (e.g., `v0.3.0`) or **commit SHA** rather than a mutable branch like `main` in production CI/CD pipelines.
+- Pin an immutable **release tag** (e.g., `v0.2.0`) or **commit SHA** rather than a mutable branch like `main` in production CI/CD pipelines.
 - Download and inspect scripts before executing them; on PowerShell, download `sanitize-scan.ps1` to a file and run `powershell -File .\sanitize-scan.ps1` rather than executing it as a scriptblock.
 - Run `use.sh` / `use.ps1` without `--force` / `-Force` by default so differing local files are never overwritten silently.

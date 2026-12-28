@@ -1,7 +1,7 @@
 # Architecture
 
 This document describes the components, data flow, trust boundaries, and failure
-modes of `coding-playbooks` (`v0.3.0`).
+modes of `coding-playbooks` (`v0.2.0` plus unreleased branch changes).
 
 ## 1. Components
 
@@ -13,7 +13,7 @@ modes of `coding-playbooks` (`v0.3.0`).
 | **Sanitization scanners** | [scripts/sanitize-scan.sh](../scripts/sanitize-scan.sh), [scripts/sanitize-scan.ps1](../scripts/sanitize-scan.ps1) | Scan working tree (tracked + untracked non-ignored) or `--staged` / `-Staged` blobs for credentials, `.env` files, and local paths. | POSIX `sh` + `grep`/`sed`/`tr`, or PowerShell |
 | **Git hooks** | [hooks/git/](../hooks/git) | `pre-commit` (invokes adjacent `sanitize-scan.sh --staged`), `commit-msg` (subject length check), `branch-name` (installed as `pre-push`, plus `check-branch-name.mjs`). | POSIX `sh` (+ Node.js for `.mjs` helper) |
 | **Agentic safety guard** | [hooks/agentic/scripts/pre-tool-safety.js](../hooks/agentic/scripts/pre-tool-safety.js) + `guard/*.js` | Parses shell commands and evaluates destructive `git`, filesystem/disk, database, container, and infrastructure rules across 5 agent protocols. | Node.js (`sh`/`ps1` files are launchers only) |
-| **Agentic formatter** | [hooks/agentic/scripts/post-tool-format.js](../hooks/agentic/scripts/post-tool-format.js) | Best-effort formatting using already-installed local formatters (Prettier via `node`, Ruff, Dart); never downloads anything. | Node.js |
+| **Agentic formatter** | [hooks/agentic/scripts/post-tool-format.js](../hooks/agentic/scripts/post-tool-format.js) | Best-effort formatting using system tools resolved strictly from absolute non-CWD `PATH` entries (`ruff`, `gofmt`, `dart`), plus local `prettier` only when opted in via `PLAYBOOKS_TRUSTED_REPOS`; never downloads anything. | Node.js |
 | **Dependency auditor** | [audit_dependencies.py](../skills/safe-dependency-upgrade/scripts/audit_dependencies.py) + `dep_collect.py`, `dep_registry.py` | Discovers `package.json` / `pyproject.toml` and lockfiles, queries official npm and PyPI JSON APIs, reports upgrades and anomalies. | Python 3.11+ (stdlib only) |
 | **Reusable CI workflow** | [.github/workflows/sanitize.yml](../.github/workflows/sanitize.yml) | Callable `workflow_call` gate running the scanner (and gitleaks when enabled) on caller repositories. | GitHub Actions |
 | **Published content** | `agents/`, `rules/`, `skills/`, `templates/`, `workflows/` | Markdown playbooks, stack bundles, and starter config templates. | None |
@@ -106,9 +106,11 @@ flowchart LR
      home, current, or parent paths, `find -delete`/`-exec rm`, and direct disk
      writes (`dd`, `mkfs*`, `wipefs`, `shred`, `format`, device redirects).
    - `guard/data-rules.js`: Prisma destructive resets, SQL `DROP`/`TRUNCATE`
-     (ignoring bystander commands like `grep`/`echo` unless piped),
-     Docker/Podman volume deletion, `terraform`/`tofu destroy`, `kubectl delete`
-     of namespaces or `--all`, and `dropdb`.
+     and unqualified `DELETE FROM` on SQL clients (and non-text pipes, so
+     ordinary CLI args like `node x.js --label "drop table"` do not prompt),
+     Docker/Podman volume deletion, `terraform`/`tofu destroy` and
+     `apply -auto-approve`, `redis-cli FLUSHALL`/`FLUSHDB`, `aws s3 rm --recursive`
+     / `rb`, `gh repo delete`, `kubectl delete` of namespaces or `--all`, and `dropdb`.
 5. **Shell launchers (`pre-tool-guard.sh`, `pre-tool-guard.ps1`)**: Thin
    wrappers delegating to `node pre-tool-safety.js` (honouring `PLAYBOOKS_NODE`).
 
@@ -146,7 +148,7 @@ Both `sanitize-scan.sh` and `sanitize-scan.ps1` implement the same contract:
 | **Sanitization scanner** | Untrusted repository filenames, file contents, custom regexes, and env vars | **Fails closed (exit `2`)** if directory/git/regex/file read fails or a filename has control characters (shell scanner). Exit `1` on findings, `0` when clean. |
 | **Git `pre-commit`** | Local Git index | **Fails closed (exit `1`)** if `sanitize-scan.sh` is missing alongside the hook, in `../../scripts/`, or `./scripts/`; otherwise `exec sh "$scanner" --staged .`. |
 | **Remote installers (`use.sh` / `use.ps1`)** | Remote `catalog.json` / `catalog.tsv` treated as untrusted input | Rejects unsafe paths (`/` prefix, `~`, `\`, `:`, `..`). Downloads all files before writing; aborts with exit `1` on download error or differing local files (unless `--force` / `-Force`). |
-| **Agentic guard (`pre-tool-safety.js`)** | Agent-supplied JSON payload and shell command string | **Fails closed**: unreadable stdin, invalid JSON, or missing command for shell tools triggers `ask`/`force_ask`/`deny`. Unknown `--format` exits `2`. **Not a sandbox**: obfuscated commands can bypass rules. |
+| **Agentic guard (`pre-tool-safety.js`)** | Agent-supplied JSON payload and shell command string | **Fails closed**: unreadable stdin, invalid JSON, or missing command for shell tools triggers `ask`/`force_ask`/`deny`. Unknown `--format` exits `2`. **Catches mistakes, not a determined agent** (not a sandbox). |
 | **Guard launchers (`pre-tool-guard.sh` / `.ps1`)** | Local `PATH` / `PLAYBOOKS_NODE` | **Fails closed** when `node` or `pre-tool-safety.js` is missing (emits `force_ask` for Antigravity, exits `2` for other formats). |
 | **Agentic formatter (`post-tool-format.js`)** | Edited file path from agent payload | **Best-effort (fails open)**: ignores errors, never downloads formatters, 10s timeout, always prints `{}` so edits are never blocked. |
 | **Dependency auditor (`audit_dependencies.py`)** | Official npm/PyPI HTTPS API responses and local manifests/lockfiles | Exit `0` when the audit completes; **failed registry lookups are recorded as `error:<msg>` and added to `ANOMALIES`**, never silently treated as clean. |

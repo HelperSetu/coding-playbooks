@@ -76,4 +76,4 @@ reads it on every turn. Claude Code reads `AGENTS.md` only when there is no
 `CLAUDE.md`, so if the repository has one, make it import the file with a line
 containing `@AGENTS.md`.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

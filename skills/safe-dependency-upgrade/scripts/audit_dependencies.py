@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
 """Zero-dependency audit script for npm and Python dependency manifests.
 
 Discovers package.json and pyproject.toml files, compares manifest floors and

@@ -45,4 +45,4 @@ go tool cover -func=coverage.out
 govulncheck ./...
 ```
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

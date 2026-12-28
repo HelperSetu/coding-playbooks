@@ -155,4 +155,4 @@ workers, or CI checks.
 - [ ] Database migrations apply cleanly (`up` -> `down` -> `up`) in CI, and the
   binary exits non-zero when required config is absent.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

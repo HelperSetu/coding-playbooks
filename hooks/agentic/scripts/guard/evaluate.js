@@ -1,7 +1,7 @@
 /**
  * Walks every simple command in a command line, unwraps launchers such as
  * sudo or `bash -c`, and applies the rules.
- * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+ * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
  */
 'use strict';
 
@@ -9,10 +9,13 @@ const { parse, MAX_DEPTH } = require('./shell-words.js');
 const { gitRule } = require('./git-rules.js');
 const { fsRule, DEVICE, DISK } = require('./fs-rules.js');
 const { dataRule } = require('./data-rules.js');
+const { isAnchored, joinBase } = require('./paths.js');
 
 const KEYWORDS = new Set(['{', '%{', '}', '!', 'if', 'then', 'else', 'elif', 'while', 'until', 'do', 'time']);
 const ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'ash', 'fish']);
+const PIPE_SHELLS = new Set([...SHELLS, 'su', 'iex', 'invoke-expression']);
+const CD_COMMANDS = new Set(['cd', 'pushd', 'set-location', 'sl']);
 /** Launcher name -> options that consume the following word. */
 const WRAPPERS = {
   sudo: ['-u', '-g', '-h', '-p', '-C', '-D', '-r', '-t', '-U', '--user', '--group'],
@@ -23,6 +26,7 @@ const WRAPPERS = {
   timeout: ['-s', '-k', '--signal', '--kill-after'],
   stdbuf: ['-i', '-o', '-e'],
   xargs: ['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a'],
+  busybox: [],
   nohup: [],
   'foreach-object': [],
   '%': [],
@@ -81,6 +85,12 @@ function embedded(program, args, command) {
     if (at !== -1) return { text: args[at + 1] ?? '' };
     return command.heredoc ? { text: command.heredoc } : null;
   }
+  if (program === 'su') {
+    const at = args.findIndex((arg) => /^(-[A-Za-z]*c|--(session-)?command)$/.test(arg));
+    if (at !== -1) return { text: args[at + 1] ?? '' };
+    const eq = args.find((arg) => /^--(session-)?command=/.test(arg));
+    return eq ? { text: eq.slice(eq.indexOf('=') + 1) } : null;
+  }
   if (program === 'eval') return { text: args.join(' ') };
   if (program === 'iex' || program === 'invoke-expression') {
     return { text: args.join(' '), windows: true };
@@ -96,9 +106,29 @@ function embedded(program, args, command) {
   return null;
 }
 
+function findExecCommands(args) {
+  const out = [];
+  for (let i = 0; i < args.length; i += 1) {
+    if (!/^-(exec|execdir|ok|okdir)$/.test(args[i])) continue;
+    const end = args.findIndex((arg, j) => j > i && (arg === ';' || arg === '+'));
+    const segment = args.slice(i + 1, end === -1 ? args.length : end);
+    if (segment.length) out.push(segment);
+    if (end !== -1) i = end;
+  }
+  return out;
+}
+
+function nextCwd(current, program, args) {
+  const raw = args.find((arg) => arg !== '--' && !/^-[A-Za-z]+$/.test(arg));
+  if (!raw) return program === 'pushd' ? current : '~';
+  if (raw === '-') return null;
+  if (isAnchored(raw)) return raw;
+  return current ? joinBase(current, raw) : null;
+}
+
 const found = (reason) => ({ reason, complete: true });
 
-function check(command, windows, depth) {
+function check(command, windows, depth, cwd = null) {
   if (command.redirects.some((target) => DEVICE.test(target) && /\/(sd|nvme|hd|disk)/.test(target))) {
     return found(DISK);
   }
@@ -109,10 +139,23 @@ function check(command, windows, depth) {
     return found('Encoded PowerShell command cannot be inspected.');
   }
   const inner = embedded(program, args, command);
-  if (inner && depth < MAX_DEPTH) {
-    return scan(inner.text, inner.windows ?? windows, depth + 1);
+  if (command.piped && (PIPE_SHELLS.has(program) ||
+      ((program === 'cmd' || program === 'powershell' || program === 'pwsh') && !inner))) {
+    return found('Piping input into a shell cannot be inspected.');
   }
-  const context = { stdinTargets, placeholder, piped: command.piped };
+  if (inner && depth < MAX_DEPTH) {
+    return scan(inner.text, inner.windows ?? windows, depth + 1, cwd);
+  }
+  if (program === 'find' && depth < MAX_DEPTH) {
+    for (const segment of findExecCommands(args)) {
+      const sub = check(
+        { words: segment, redirects: [], heredoc: '', piped: false, pipedTo: null, pipedFrom: null },
+        windows, depth + 1, cwd,
+      );
+      if (sub.reason) return sub;
+    }
+  }
+  const context = { stdinTargets, placeholder, piped: command.piped, pipedFrom: command.pipedFrom, cwd };
   return found(
     (program === 'git' ? gitRule(args) : null) ??
       fsRule(program, args, context) ??
@@ -120,12 +163,15 @@ function check(command, windows, depth) {
   );
 }
 
-function scan(text, windows, depth) {
+function scan(text, windows, depth, initialCwd = null) {
   const parsed = parse(text, { windows });
   let { complete } = parsed;
+  let cwd = initialCwd;
   for (const command of parsed.commands) {
-    const result = check(command, windows, depth);
+    const result = check(command, windows, depth, cwd);
     if (result.reason) return result;
+    const { program, args } = unwrap(command.words);
+    if (CD_COMMANDS.has(program) && !command.pipedTo) cwd = nextCwd(cwd, program, args);
     complete &&= result.complete;
   }
   return { reason: null, complete };

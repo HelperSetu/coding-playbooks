@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
 Generic public-sanitization and secret-hygiene scanner (PowerShell).
-Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) - Star if useful.
+Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
 .DESCRIPTION
 Same rules and behaviour as sanitize-scan.sh; the tests run both.
 Exit 0 if clean, 1 on findings, 2 if the scan could not be completed.
@@ -59,6 +59,7 @@ aws-secret-access-key [Aa][Ww][Ss]_?[Ss][Ee][Cc][Rr][Ee][Tt]_?[Aa][Cc][Cc][Ee][S
 supabase-service-role-jwt eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*(InJvbGUiOiJzZXJ2aWNlX3JvbGUi|Jyb2xlIjoic2VydmljZV9yb2xlI|icm9sZSI6InNlcnZpY2Vfcm9sZS)[A-Za-z0-9_-]*\.[A-Za-z0-9_-]{20,}
 private-key BEGIN [A-Z0-9 ]{0,30}PRIVATE KEY
 credential-url (mongodb(\+srv)?|postgres(ql)?|mysql|mariadb|rediss?|amqps?|nats|smtps?|ftps?|https?)(\+[a-z0-9]+)?://[^/@ "'`]*:[^/@ "'`]+@[^/ "'`]+
+secret-assignment (^|[^A-Za-z0-9_])[A-Z0-9_]*(PASSWORD|PASSWD|SECRET|SECRET_KEY|API_KEY|PRIVATE_KEY|ACCESS_TOKEN|AUTH_TOKEN)["']?[ ]*[:=][ ]*["']?[^ "'`,;()]{6,}
 unix-home-path /(Users|home)/[A-Za-z0-9._-]+/
 windows-home-path [A-Za-z]:\\{1,2}Users\\{1,2}[A-Za-z0-9._-]+\\
 '@
@@ -66,6 +67,11 @@ windows-home-path [A-Za-z]:\\{1,2}Users\\{1,2}[A-Za-z0-9._-]+\\
 $allowedUrls = @(
     ':(\$[^@]*|<[^@]*>|\{[^@]*\}|%s|\*+|x{3,}|X{3,}|password|passwd|pass|pwd|secret|changeme|change-me|example|redacted|PASSWORD)@',
     '@(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0|host\.docker\.internal|([A-Za-z0-9-]+\.)*(example\.(com|org|net)|test|invalid|localhost))([:/?#]|$)'
+)
+
+$allowedSecrets = @(
+    '[:=][ ]*["'']?(\$|<|\{|%[sd]|replace[-_]|change[-_]?me|your[-_]|example|placeholder|redacted|dummy|fake|mock|sample|todo|x{3,}|X{3,}|\*+|os\.|process\.env|getenv)',
+    '[:=][ ]*["'']?(password|passwd|secret|none|null|true|false)(["'']?$|[ ])'
 )
 
 function Get-Rules {
@@ -169,9 +175,9 @@ function Read-Content {
 }
 
 function Test-Allowed {
-    param([string]$Url)
-    foreach ($pattern in $allowedUrls) {
-        if ($Url -cmatch $pattern) { return $true }
+    param([string]$Value, [string[]]$Patterns = $allowedUrls)
+    foreach ($pattern in $Patterns) {
+        if ($Value -cmatch $pattern) { return $true }
     }
     return $false
 }
@@ -186,7 +192,9 @@ function Find-Matches {
             $found = $rule.Regex.Matches($line)
             if ($found.Count -eq 0) { continue }
             if ($rule.Name -eq "credential-url" -and
-                -not ($found | Where-Object { -not (Test-Allowed $_.Value) })) { continue }
+                -not ($found | Where-Object { -not (Test-Allowed $_.Value $allowedUrls) })) { continue }
+            if ($rule.Name -eq "secret-assignment" -and
+                -not ($found | Where-Object { -not (Test-Allowed $_.Value $allowedSecrets) })) { continue }
             "[FAIL] ${File}:$($i + 1): $($rule.Name)"
         }
     }
@@ -220,8 +228,10 @@ function Invoke-Scan {
         $count++
 
         $name = ($file -split '/')[-1]
-        if (($name -eq ".env" -or $name -like ".env.*") -and
-            ($name -notin @(".env.example", ".env.template", ".env.sample"))) {
+        $isEnvExample = $name -in @(".env.example", ".env.template", ".env.sample", "example.env", "template.env", "sample.env") -or
+            $name -like "*.env.example" -or $name -like "*.env.template" -or $name -like "*.env.sample"
+        if (-not $isEnvExample -and
+            ($name -eq ".env" -or $name -like ".env.*" -or $name -like "*.env" -or $name -like "*.env.*")) {
             Write-Host "[FAIL] Committed env file detected: $file"
             $failed = $true
         }

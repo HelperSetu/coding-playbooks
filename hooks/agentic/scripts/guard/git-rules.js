@@ -1,6 +1,6 @@
 /**
  * Git subcommands that can discard work or rewrite a remote.
- * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+ * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
  */
 'use strict';
 
@@ -54,7 +54,7 @@ const SUBCOMMANDS = {
       ? 'Forced git clean permanently deletes untracked files.'
       : null,
   checkout: (args) =>
-    long(args, '--force') || short(args, 'f') || broadPath(args)
+    long(args, '--force') || short(args, 'f') || broadPath(args) || args.includes('--')
       ? 'This git checkout overwrites uncommitted changes.'
       : null,
   switch: (args) =>

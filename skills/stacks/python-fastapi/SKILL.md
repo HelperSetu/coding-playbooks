@@ -58,4 +58,4 @@ workers, Pydantic v2 DTOs, or Alembic database migrations.
 - [ ] `pytest -v` passes with async tests exercising real boundaries.
 - [ ] Alembic `upgrade head` applies cleanly on an empty database.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

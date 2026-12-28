@@ -59,7 +59,7 @@ must be valid in **both POSIX ERE and .NET regex**.
   `CHANGELOG.md` section presence, relative links, raw URLs, pinned versions, and
   catalog counts in docs.
 - **Pin published refs**: Docs (outside `docs/adr/` and `CHANGELOG.md`) must pin the
-  current release tag (`v0.3.0`).
+  current release tag (`v0.2.0`).
 - **Immutability for remote consumers**: Breaking changes to published paths or
   contracts should ship under a new release tag (`vX.Y.Z`).
 

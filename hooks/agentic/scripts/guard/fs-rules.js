@@ -1,10 +1,10 @@
 /**
  * File and disk destruction: rm, Remove-Item, rmdir, del, find, dd, mkfs.
- * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+ * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
  */
 'use strict';
 
-const { broadKind } = require('./paths.js');
+const { broadKind, isAnchored, joinBase } = require('./paths.js');
 
 const RECURSIVE_DELETE = 'Recursive deletion of a root, home, current or parent directory.';
 const DISK = 'This writes directly to a disk or filesystem.';
@@ -16,8 +16,22 @@ const RECURSE_FLAG = /^(--recursive|-[dfiPrvx]*r[dfiPrvx]*|-r(e(c(u(r(se?)?)?)?)
 /** PowerShell's current pipeline object. */
 const PIPELINE_ITEM = /^\$(_|\{_\}|PSItem)(\.\w+)?$/i;
 
+const ENUMERATORS = new Set(['get-childitem', 'gci', 'ls', 'dir']);
+
+function isRecursiveUpstream(pipedFrom) {
+  if (!pipedFrom?.words?.length) return false;
+  const name = pipedFrom.words[0].replace(/\\/g, '/').split('/').pop()
+    .toLowerCase().replace(/\.(exe|cmd|bat)$/, '');
+  return ENUMERATORS.has(name) && pipedFrom.words.slice(1).some((arg) => RECURSE_FLAG.test(arg));
+}
+
+function isBroadTarget(target, cwd) {
+  if (broadKind(target)) return true;
+  return Boolean(cwd && !isAnchored(target) && broadKind(joinBase(cwd, target)));
+}
+
 /** rm and Remove-Item, in both POSIX and PowerShell spellings. */
-function removeRule(args, { stdinTargets, placeholder, piped }) {
+function removeRule(args, { stdinTargets, placeholder, piped, pipedFrom, cwd }) {
   let recursive = false;
   let literal = false;
   const targets = [];
@@ -30,13 +44,14 @@ function removeRule(args, { stdinTargets, placeholder, piped }) {
       targets.push(...arg.split(',').filter(Boolean));
     }
   }
-  if (!recursive) return null;
+  const upstreamRecursive = targets.length === 0 && piped && isRecursiveUpstream(pipedFrom);
+  if (!recursive && !upstreamRecursive) return null;
   const fromInput = (target) => PIPELINE_ITEM.test(target) ||
     Boolean(placeholder && target.replace(/^\.[\\/]/, '').startsWith(placeholder));
   if ((targets.length === 0 && (stdinTargets || piped)) || targets.some(fromInput)) {
     return 'Recursive deletion of paths read from standard input.';
   }
-  return targets.some(broadKind) ? RECURSIVE_DELETE : null;
+  return targets.some((target) => isBroadTarget(target, cwd)) ? RECURSIVE_DELETE : null;
 }
 
 /** cmd.exe rd, rmdir, del and erase, which take /s for recursion. */
@@ -46,7 +61,9 @@ function cmdRemoveRule(args, context) {
   const separate = args.flatMap((arg) =>
     /^(\/[a-z](:[^/]*)?){2,}$/i.test(arg) ? arg.match(/\/[a-z](:[^/]*)?/gi) : [arg]);
   if (separate.some((arg) => /^\/s$/i.test(arg))) {
-    return separate.filter((arg) => !isSwitch(arg)).some(broadKind) ? RECURSIVE_DELETE : null;
+    return separate.filter((arg) => !isSwitch(arg)).some((t) => isBroadTarget(t, context.cwd))
+      ? RECURSIVE_DELETE
+      : null;
   }
   // The same names are PowerShell aliases for Remove-Item.
   return removeRule(args, context);

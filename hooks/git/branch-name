@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Git branch-name validation hook (zero-dependency POSIX sh).
-# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
 
 set -eu
 

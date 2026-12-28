@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Generic public-sanitization and secret-hygiene scanner (POSIX sh).
-# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
 #
 # Usage: sanitize-scan.sh [--staged] [ROOT]
 #   default    scan tracked and not-ignored files under ROOT (any directory works)
@@ -69,6 +69,7 @@ aws-secret-access-key [Aa][Ww][Ss]_?[Ss][Ee][Cc][Rr][Ee][Tt]_?[Aa][Cc][Cc][Ee][S
 supabase-service-role-jwt eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*(InJvbGUiOiJzZXJ2aWNlX3JvbGUi|Jyb2xlIjoic2VydmljZV9yb2xlI|icm9sZSI6InNlcnZpY2Vfcm9sZS)[A-Za-z0-9_-]*\.[A-Za-z0-9_-]{20,}
 private-key BEGIN [A-Z0-9 ]{0,30}PRIVATE KEY
 credential-url (mongodb(\+srv)?|postgres(ql)?|mysql|mariadb|rediss?|amqps?|nats|smtps?|ftps?|https?)(\+[a-z0-9]+)?://[^/@ "'`]*:[^/@ "'`]+@[^/ "'`]+
+secret-assignment (^|[^A-Za-z0-9_])[A-Z0-9_]*(PASSWORD|PASSWD|SECRET|SECRET_KEY|API_KEY|PRIVATE_KEY|ACCESS_TOKEN|AUTH_TOKEN)["']?[ ]*[:=][ ]*["']?[^ "'`,;()]{6,}
 unix-home-path /(Users|home)/[A-Za-z0-9._-]+/
 windows-home-path [A-Za-z]:\\{1,2}Users\\{1,2}[A-Za-z0-9._-]+\\
 RULES
@@ -79,6 +80,13 @@ cat > "$WORK/allowed-urls" <<'ALLOWED'
 :(\$[^@]*|<[^@]*>|\{[^@]*\}|%s|\*+|x{3,}|X{3,}|password|passwd|pass|pwd|secret|changeme|change-me|example|redacted|PASSWORD)@
 @(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0|host\.docker\.internal|([A-Za-z0-9-]+\.)*(example\.(com|org|net)|test|invalid|localhost))([:/?#]|$)
 ALLOWED
+
+# A generic secret assignment is accepted when its value is a placeholder or
+# runtime lookup expression.
+cat > "$WORK/allowed-secrets" <<'ALLOWED_SECRETS'
+[:=][ ]*["']?(\$|<|\{|%[sd]|replace[-_]|change[-_]?me|your[-_]|example|placeholder|redacted|dummy|fake|mock|sample|todo|x{3,}|X{3,}|\*+|os\.|process\.env|getenv)
+[:=][ ]*["']?(password|passwd|secret|none|null|true|false)(["']?$|[ ])
+ALLOWED_SECRETS
 
 # Extra rules from the scanned repository and from the environment.
 if [ -f .sanitize-patterns ]; then
@@ -190,8 +198,8 @@ while IFS= read -r file || [ -n "$file" ]; do
   COUNT=$((COUNT + 1))
 
   case "${file##*/}" in
-    .env.example | .env.template | .env.sample) ;;
-    .env | .env.*)
+    .env.example | .env.template | .env.sample | *.env.example | *.env.template | *.env.sample | example.env | template.env | sample.env) ;;
+    .env | .env.* | *.env | *.env.*)
       printf '[FAIL] Committed env file detected: %s\n' "$file"
       : > "$WORK/failed"
       ;;
@@ -219,6 +227,9 @@ while read -r name regex; do
     if [ "$name" = credential-url ]; then
       printf '%s\n' "${hit#*:}" | grep -aoE -e "$regex" |
         grep -qavE -f "$WORK/allowed-urls" || continue
+    elif [ "$name" = secret-assignment ]; then
+      printf '%s\n' "${hit#*:}" | grep -aoE -e "$regex" |
+        grep -qavE -f "$WORK/allowed-secrets" || continue
     fi
     printf '[FAIL] %s: %s\n' "$(sed -n "${hit%%:*}p" "$WORK/where")" "$name" >> "$WORK/findings"
   done < "$WORK/hits"

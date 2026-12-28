@@ -56,4 +56,4 @@ server/client islands, SEO feeds, or static/hybrid SSR builds.
 - [ ] `npm test` (if present) passes cleanly.
 - [ ] `npm run build` succeeds and emits clean static/SSR output.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

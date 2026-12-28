@@ -45,4 +45,4 @@ and Dart/Flutter workspaces.
 - When a check fails, inspect the exact error and fix the root cause—never
   weaken type checks, skip failing tests, or bypass hooks to force a pass.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

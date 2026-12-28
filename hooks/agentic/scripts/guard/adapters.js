@@ -1,6 +1,6 @@
 /**
  * The input and output contract of each supported coding agent.
- * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+ * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
  */
 'use strict';
 
@@ -50,7 +50,8 @@ function readCommand(payload) {
     return SHELL_TOOLS.has(tool) ? { unreadable: true } : { command: '' };
   }
   if (typeof value === 'string') return { command: value };
-  return { command: Array.isArray(value) ? value.map(quoted).join(' ') : JSON.stringify(value) };
+  if (Array.isArray(value)) return { command: value.map(quoted).join(' ') };
+  return { unreadable: true };
 }
 
 module.exports = { ADAPTERS, readCommand };

@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
 # Portable Husky pre-commit baseline: branch check, secret scan, and staged lint/format.
 # Installed with scripts/sanitize-scan.sh and scripts/check-branch-name.mjs.
 

@@ -2,7 +2,7 @@
  * Splits a shell command line into simple commands. This is not a full shell
  * parser: it understands enough quoting, operators, substitutions, redirects
  * and heredocs to tell which program receives which arguments.
- * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+ * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
  */
 'use strict';
 
@@ -20,7 +20,9 @@ function parse(text, { windows = false } = {}, depth = 0) {
   const commands = [];
   const nested = [];
   const pending = []; // heredocs waiting for their body
-  const blank = () => ({ words: [], redirects: [], heredoc: '', piped: false, pipedTo: null });
+  const blank = () => ({
+    words: [], redirects: [], heredoc: '', piped: false, pipedTo: null, pipedFrom: null,
+  });
   let command = blank();
   let complete = true;
   let arithmetic = false;
@@ -47,6 +49,7 @@ function parse(text, { windows = false } = {}, depth = 0) {
     if (piped) {
       done.pipedTo = command;
       command.piped = true;
+      command.pipedFrom = done;
     }
     commands.push(done);
   };

@@ -190,4 +190,4 @@ When the user approves the plan:
 6. Finish with a summary of upgraded versions, held/dropped packages, code
    adaptations made, and verification results.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

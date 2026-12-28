@@ -1,13 +1,13 @@
 ﻿<#
 .SYNOPSIS
 Selective remote URI fetcher/installer for coding-playbooks (PowerShell).
-Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) - Star if useful.
+Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
 .DESCRIPTION
 Every file of an entry is downloaded before anything is written, and existing
 files that differ are left alone unless -Force is given.
 .EXAMPLE
-.\use.ps1 -Ref v0.3.0 -List
-.\use.ps1 -Ref v0.3.0 -Kind skill -Name public-sanitization
+.\use.ps1 -Ref v0.2.0 -List
+.\use.ps1 -Ref v0.2.0 -Kind skill -Name public-sanitization
 #>
 [CmdletBinding()]
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'TargetDir',

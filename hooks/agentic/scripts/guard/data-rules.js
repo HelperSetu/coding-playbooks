@@ -1,14 +1,17 @@
 /**
  * Databases, containers and infrastructure.
- * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+ * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
  */
 'use strict';
 
-const SQL = /\b(drop\s+(database|schema|table)\b|truncate\s+(table\s+)?[\w"`[])/i;
-/** Programs whose arguments merely mention SQL. */
-const SQL_BYSTANDERS = new Set([
-  'git', 'gh', 'grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'findstr', 'select-string', 'echo',
-  'printf', 'write-output', 'write-host', 'cat', 'less', 'head', 'tail', 'sed', 'awk', 'truncate',
+const SQL_DROP = /\b(drop\s+(database|schema|table)\b|truncate\s+(table\s+)?[\w"`[])/i;
+const DELETE_FROM = /\bdelete\s+from\s+[\w"`[]/i;
+/** Programs that execute SQL directly. */
+const SQL_CLIENTS = new Set([
+  'psql', 'mysql', 'mariadb', 'sqlite3', 'sqlite', 'sqlcmd', 'sqlplus', 'isql', 'osql',
+  'cqlsh', 'clickhouse-client', 'cockroach', 'duckdb', 'snowsql', 'pgcli', 'mycli', 'litecli',
+  'usql', 'turso', 'pscale', 'wrangler', 'supabase', 'prisma', 'drizzle-kit', 'heroku',
+  'mongosh', 'mongo', 'neonctl', 'rails',
 ]);
 /** Piped text stays text when everything downstream is one of these. */
 const TEXT_FILTERS = new Set([
@@ -16,23 +19,20 @@ const TEXT_FILTERS = new Set([
   'tee', 'column', 'nl', 'cat', 'sed', 'awk', 'jq', 'findstr', 'select-string', 'select-object',
   'sort-object', 'measure-object', 'format-table', 'out-host', 'out-null',
 ]);
-/** Their arguments are test names. */
-const TEST_RUNNERS = new Set(['jest', 'vitest', 'pytest', 'mocha', 'ava', 'playwright', 'cypress']);
-/** Programs that start another tool named in their arguments. */
-const TOOL_RUNNERS = new Set(['npx', 'bunx', 'npm', 'pnpm', 'yarn', 'bun', 'uv', 'poetry', 'pipenv']);
 
 const nameOf = (word) =>
   word.split(/[\\/]/).pop().toLowerCase().replace(/\.(exe|cmd|bat)$/, '').replace(/@.*$/, '');
 
-/** Only the program being run counts: a database may be called `pytest`. */
-function runsTests(program, args) {
-  if (TEST_RUNNERS.has(program)) return true;
-  if (/^(python[\d.]*|py)$/.test(program)) {
-    return args[0] === '-m' && TEST_RUNNERS.has(args[1]);
-  }
-  if (!TOOL_RUNNERS.has(program)) return false;
-  const tool = args.find((arg) => !arg.startsWith('-') && !['exec', 'run', 'dlx', 'x'].includes(arg));
-  return tool === 'test' || (tool !== undefined && TEST_RUNNERS.has(nameOf(tool)));
+function isSqlClient(program, args) {
+  if (SQL_CLIENTS.has(program)) return true;
+  if (/^(python[\d.]*|py)$/.test(program)) return args.includes('dbshell');
+  return (program === 'docker' || program === 'podman' || program === 'kubectl') &&
+    args.some((arg) => SQL_CLIENTS.has(nameOf(arg)));
+}
+
+function hasDestructiveSql(text) {
+  if (SQL_DROP.test(text)) return true;
+  return text.split(';').some((stmt) => DELETE_FROM.test(stmt) && !/\bwhere\b/i.test(stmt));
 }
 
 function staysText(command) {
@@ -69,12 +69,32 @@ function docker(args) {
 function terraform(args) {
   // `plan -destroy` only previews.
   if (args.find((arg) => !arg.startsWith('-')) === 'plan') return null;
-  return has(args, 'destroy', '-destroy') ? 'This destroys managed infrastructure.' : null;
+  if (has(args, 'destroy', '-destroy')) return 'This destroys managed infrastructure.';
+  if (has(args, 'apply') && args.some((arg) => /^-?-auto-approve(=true)?$/i.test(arg))) {
+    return 'Applying Terraform changes without confirmation.';
+  }
+  return null;
 }
 
 function kubectl(args) {
   return has(args, 'delete') && has(args, 'ns', 'namespace', 'namespaces', '--all')
     ? 'This deletes a namespace or every matching resource.'
+    : null;
+}
+
+function aws(args) {
+  const positionals = args.filter((arg) => !arg.startsWith('-'));
+  if (positionals[0] !== 's3') return null;
+  if (positionals[1] === 'rb') return 'This deletes an S3 bucket.';
+  return positionals[1] === 'rm' && has(args, '--recursive') && !has(args, '--dryrun')
+    ? 'This recursively deletes S3 objects.'
+    : null;
+}
+
+function gh(args) {
+  const positionals = args.filter((arg) => !arg.startsWith('-'));
+  return positionals[0] === 'repo' && positionals[1] === 'delete'
+    ? 'This deletes a GitHub repository.'
     : null;
 }
 
@@ -85,6 +105,11 @@ const INFRA_RULES = {
   terraform,
   tofu: terraform,
   kubectl,
+  aws,
+  gh,
+  'redis-cli': (args) => (args.some((arg) => /^(flushall|flushdb)$/i.test(arg))
+    ? 'This deletes all keys in Redis.'
+    : null),
   dropdb: () => 'dropdb deletes a database.',
 };
 
@@ -97,9 +122,8 @@ function dataRule(program, args, command) {
   const prismaReason = prisma(words);
   if (prismaReason) return prismaReason;
 
-  const mentionsOnly = SQL_BYSTANDERS.has(program) || runsTests(program, args);
-  const speaksSql = !mentionsOnly || !staysText(command);
-  if (speaksSql && SQL.test(`${words.join(' ')}\n${command.heredoc}`)) {
+  const speaksSql = isSqlClient(program, args) || (command.pipedTo !== null && !staysText(command));
+  if (speaksSql && hasDestructiveSql(`${words.join(' ')}\n${command.heredoc}`)) {
     return 'Destructive SQL statement.';
   }
   return INFRA_RULES[program]?.(args) ?? null;

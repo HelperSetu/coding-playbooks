@@ -1,7 +1,7 @@
 /**
  * Where quoted text, heredoc bodies and PowerShell here-strings end. An
  * apostrophe inside any of them must not hide the commands that follow.
- * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+ * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
  */
 'use strict';
 

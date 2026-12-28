@@ -1,11 +1,12 @@
 /**
  * PreToolUse Lifecycle Hook: Cross-Platform Destructive Command Guard
- * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+ * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
  *
  * Usage: node pre-tool-safety.js [--format=antigravity|claude-code|codex|cursor|gemini]
  *
- * A safety net against mistakes, not a sandbox: a command that is deliberately
- * obfuscated (built from variables, decoded at run time) will get through.
+ * A safety net that catches common mistakes — not a sandbox, and it will not
+ * stop a determined agent (a command built from variables, hidden in a script,
+ * or decoded at run time will get through).
  */
 'use strict';
 

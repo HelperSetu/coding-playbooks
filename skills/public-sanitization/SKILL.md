@@ -57,4 +57,4 @@ a public remote.
    - Re-run the scanner after all edits and confirm exit code `0` with zero findings.
    - Remember: regex scanners do not replace dedicated tools like `gitleaks`, history purging, or rotating any exposed credential.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

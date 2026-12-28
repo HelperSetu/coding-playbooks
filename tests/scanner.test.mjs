@@ -65,11 +65,40 @@ for (const [name, scan] of Object.entries(SCANNERS)) {
     it('flags committed env files but not examples', (t) => {
       const dir = tmpDir(t);
       write(dir, '.env.example', 'A=1\n');
+      write(dir, 'example.env', 'A=1\n');
+      write(dir, 'production.env.example', 'DB_PASSWORD=replace-with-local-password\n');
       assert.equal(scan(dir).code, 0);
       write(dir, 'svc/.env.local', 'A=1\n');
       const { code, out } = scan(dir);
       assert.equal(code, 1);
       assert.match(out, /svc\/\.env\.local/);
+    });
+
+    it('flags production.env and non-placeholder DB_PASSWORD/JWT_SECRET assignments', (t) => {
+      const dbPass = ['super', 'secret', 'value123'].join('');
+      const jwtVal = ['myjwt', 'secret', 'value456'].join('');
+      const contents = `DB_${'PASSWORD'}=${dbPass}\nJWT_${'SECRET'}=${jwtVal}\n`;
+
+      const envDir = tmpDir(t);
+      write(envDir, 'production.env', contents);
+      const envRes = scan(envDir);
+      assert.equal(envRes.code, 1, envRes.out);
+      assert.match(envRes.out, /Committed env file detected: production\.env/);
+      assert.match(envRes.out, /production\.env:1: secret-assignment/);
+      assert.match(envRes.out, /production\.env:2: secret-assignment/);
+      assert.doesNotMatch(envRes.out, new RegExp(`${dbPass}|${jwtVal}`));
+
+      const txtDir = tmpDir(t);
+      write(txtDir, 'config.txt', contents);
+      const txtRes = scan(txtDir);
+      assert.equal(txtRes.code, 1, txtRes.out);
+      assert.match(txtRes.out, /config\.txt:1: secret-assignment/);
+      assert.match(txtRes.out, /config\.txt:2: secret-assignment/);
+
+      const okDir = tmpDir(t);
+      write(okDir, 'config.txt',
+        'DB_PASSWORD=${DB_PASSWORD}\nJWT_SECRET=replace-with-local-secret\nAPI_KEY=changeme\n');
+      assert.equal(scan(okDir).code, 0);
     });
 
     it('scans tracked files with spaces and non-ASCII names', (t) => {

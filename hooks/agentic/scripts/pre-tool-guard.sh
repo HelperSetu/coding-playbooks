@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # PreToolUse guard launcher for shells. The rules live in pre-tool-safety.js so
 # that there is one implementation; this needs Node.js on PATH.
-# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
 # Usage: pre-tool-guard.sh [--format=<agent>]   (payload on stdin)
 
 set -eu

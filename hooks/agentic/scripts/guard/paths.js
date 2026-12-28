@@ -1,6 +1,6 @@
 /**
  * Decides whether a recursive delete target is broad enough to ask about.
- * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+ * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
  */
 'use strict';
 
@@ -22,10 +22,13 @@ function trimGlobs(segments) {
 /** `~` and `$HOME`: the home itself, or a direct child of it. */
 const broadUnderHome = (rest) => trimGlobs(segmentsOf(rest)).length <= 1;
 
+const SYSTEM_ROOTS = new Set(['home', 'users', 'var', 'etc', 'boot', 'usr', 'opt', 'srv']);
+
 function isBroadAbsolute(segments) {
   const parts = trimGlobs(segments);
   if (parts.length <= 1) return true;
-  return parts.length === 2 && /^(home|users)$/i.test(parts[0]);
+  if (parts.length === 2 && SYSTEM_ROOTS.has(parts[0].toLowerCase())) return true;
+  return parts[0].toLowerCase() === 'var' && parts[1].toLowerCase() === 'lib';
 }
 
 function isBroadRelative(path) {
@@ -76,4 +79,10 @@ function broadKind(target) {
   return isBroadRelative(path) ? 'local' : null;
 }
 
-module.exports = { broadKind };
+const ANCHORED = /^(?:~|\/|[A-Za-z]:|\$\{?\w+|\$env:\w+|%\w+%)/i;
+
+const isAnchored = (target) => ANCHORED.test(target.replace(/\\/g, '/'));
+
+const joinBase = (base, rel) => `${base.replace(/[\\/]+$/, '')}/${rel.replace(/^[\\/]+/, '')}`;
+
+module.exports = { broadKind, isAnchored, joinBase };

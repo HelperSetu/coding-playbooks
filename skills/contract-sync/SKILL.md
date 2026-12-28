@@ -57,4 +57,4 @@ flowchart LR
   migrations over breaking field renames/removals when clients deploy
   independently.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

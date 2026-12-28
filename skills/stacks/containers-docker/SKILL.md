@@ -52,4 +52,4 @@ stacks, or container security hardening.
 - [ ] `docker run --rm app:verify id` confirms non-root execution.
 - [ ] Container starts, passes healthcheck, and exits cleanly on `SIGTERM`.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Selective remote URI fetcher/installer for coding-playbooks (POSIX sh).
-# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
 # Usage:
 #   use.sh [--repo OWNER/REPO] [--ref REF] --list
 #   use.sh [--repo OWNER/REPO] [--ref REF] [--target-dir DIR] [--force] [--print] <kind> <id>

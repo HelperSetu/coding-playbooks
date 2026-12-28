@@ -112,7 +112,7 @@ Remember: never introduce runtime dependencies for consumers of `coding-playbook
 
 ### Bypass
 
-- Remember the guard is a **safety net against accidental mistakes, not a sandbox**. Deliberately obfuscated commands (variable construction, runtime decoding, external scripts) can get through by design.
+- Remember the guard **catches common mistakes, not a determined agent** (it is not a sandbox). Deliberately obfuscated commands (variable construction, runtime decoding, external scripts) can get through by design.
 - If an **accidental** destructive command shape slips through (e.g., an unhandled wrapper flag, alias, or shell quoting form):
   1. Add a failing test case reproducing the command in `tests/guard.test.mjs`.
   2. Update the parser (`shell-words.js` / `evaluate.js`) or matching rule module.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+// Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
 // Branch-name convention check for Node.js, Husky, or CI pipelines.
 
 import { execSync } from 'node:child_process';

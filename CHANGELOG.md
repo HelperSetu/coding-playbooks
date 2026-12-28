@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.3.0] - 2026-12-28
+## [Unreleased]
 
 ### Security
 
@@ -66,11 +66,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Guard coverage & honesty**: Added checks for commands piped into a shell, `su -c`, `busybox`, `find -exec` subcommands, `cd <dir> && rm -rf <child>`, `/var/lib/*` and critical system roots, `git checkout -- <path>`, `terraform apply -auto-approve`, unqualified SQL `DELETE FROM`, `redis-cli FLUSHALL`/`FLUSHDB`, `aws s3 rm --recursive`/`rb`, `gh repo delete`, and `Get-ChildItem -Recurse | Remove-Item`. Switched SQL detection from a bystander blocklist to a SQL-client allowlist (plus non-text pipes) so ordinary CLI arguments like `node x.js --label "drop table"` do not prompt. Clearly described as catching mistakes, not stopping a determined agent.
+- **Formatter hook (`hooks/agentic/scripts/post-tool-format.js`)**: Project-local `node_modules/prettier` no longer executes unless the user opts the repository in via `PLAYBOOKS_TRUSTED_REPOS` (and never walks above that root or escapes `node_modules/prettier`). Bare `ruff`, `gofmt`, and `dart` names are resolved strictly to absolute, non-CWD `PATH` entries with `NoDefaultCurrentDirectoryInExePath=1` so Windows CWD hijacking cannot execute a planted binary.
+- **Scanner (`scripts/sanitize-scan.sh`, `scripts/sanitize-scan.ps1`)**: Flagged `*.env` / `*.env.*` filenames (such as `production.env`) while keeping example/template/sample env files allowed, and added a `secret-assignment` rule (with placeholder allowlist) catching non-placeholder `DB_PASSWORD`/`JWT_SECRET`/etc. assignments.
 - **Guard policy**: `git push --force-with-lease` is now allowed except onto `main` or `master`.
 - **Guard launchers**: `hooks/agentic/scripts/pre-tool-guard.sh` and `.ps1` are now thin launchers that delegate to `pre-tool-safety.js` via Node.js (`PLAYBOOKS_NODE` override supported) and fail closed if Node.js or the script is missing.
 - **Formatter (`hooks/agentic/scripts/post-tool-format.js`)**: Runs only already-installed local formatters (resolving local `prettier` via `node` directly instead of npm `.cmd` shims on Windows), never downloads anything, and never blocks the agent.
 - **Dependency audit structure**: Split `audit_dependencies.py` into `audit_dependencies.py`, `dep_collect.py`, and `dep_registry.py` (Python 3.11+ required).
-- **Catalog count & pinned refs**: Updated catalog to 47 entries and pinned docs/URLs to `v0.3.0`.
+- **Catalog count & pinned refs**: Updated catalog to 47 entries; docs/URLs remain pinned to the latest released tag (`v0.2.0`) until the next release is tagged.
 - **Reusable workflow inputs**: `.github/workflows/sanitize.yml` `ref` input now defaults to empty (`""`), using `job.workflow_sha`.
 
 ### Removed
@@ -94,7 +97,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Generic tooling, symmetric stack playbooks (`typescript-node`, `python-fastapi`, `astro`, `flutter-dart`, `containers-docker`) with matched Rule + Skill + Template bundles.
 - `monorepo-hygiene` and `contract-sync` skills, plus `rules/monorepo.md` and `docs/ecosystem-links.md`.
 - `safe-dependency-upgrade` skill and initial `audit_dependencies.py`.
-- `hooks/git/branch-name`, `hooks/git/check-branch-name.mjs`, `hooks/agentic/scripts/pre-tool-safety.js`, `post-tool-format.js`, and `stop-verify.js` (later removed in `0.3.0`).
+- `hooks/git/branch-name`, `hooks/git/check-branch-name.mjs`, `hooks/agentic/scripts/pre-tool-safety.js`, `post-tool-format.js`, and `stop-verify.js` (removed under `[Unreleased]`).
 - Templates for Husky, `pre-commit-config.yaml`, `secretlintrc.json`, and stack configs.
 
 ### Fixed

@@ -55,4 +55,4 @@ shared Dart packages, or local SQLite/Drift persistence layers.
 - [ ] `flutter analyze` passes with zero warnings or errors.
 - [ ] `flutter test` passes without animation timeouts or skipped assertions.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)
