@@ -169,6 +169,8 @@ export const KEYWORD_SECRETS = {
   'example-prefix.env': `${join('SEC', 'RET')}=example${RAND40}\n`,
   'placeholder-prefix.env': `${join('API', '_KEY')}=placeholder${RAND40}\n`,
   'changeme-prefix.env': `${join('API', '_KEY')}=changeme${RAND40}\n`,
+  'db-password-env.env': `DB_${'PASSWORD'}=${RAND40}\n`,
+  'db-password-yaml.yml': `db_${'password'}: ${RAND40}\n`,
 };
 export const KEYWORD_SECRET_VALUE = RAND40;
 
@@ -198,6 +200,12 @@ export const BENIGN = [
   'const token = req.headers.authorization;',
   '  token = getSessionToken();',
   'const auth = { token: req.headers.authorization, ok: true };',
+  'const body = {"api_key": opSecret};',
+  'const claims = {"access_token": rand.Text()};',
+  'password := cfg.Password',
+  'password: cfg.Password',
+  'const secret = mySecret;',
+  'const apiKey = getApiKey();',
   'DB_PASSWORD=example-value',
   'API_KEY=sample_key',
   'SECRET="placeholder"',
