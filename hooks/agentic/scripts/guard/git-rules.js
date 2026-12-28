@@ -52,10 +52,12 @@ const CHECKOUT_WITH_VALUE = new Set([
 const RESTORE_WITH_VALUE = new Set(['-s', '--source', '--conflict', '--pathspec-from-file']);
 
 function checkout(args) {
-  if (long(args, '--force') || short(args, 'f') || broadPath(args) || args.includes('--')) {
+  if (long(args, '--force', '--patch') || short(args, 'f') || short(args, 'p') ||
+      broadPath(args) || args.includes('--')) {
     return 'This git checkout overwrites uncommitted changes.';
   }
-  if (long(args, '--orphan') || args.some((arg) => /^-[bB]$/.test(arg))) return null;
+  if (short(args, 'B')) return 'This git checkout resets an existing branch.';
+  if (long(args, '--orphan') || short(args, 'b')) return null;
   const positionals = [];
   for (let i = 0; i < args.length; i += 1) {
     if (CHECKOUT_WITH_VALUE.has(args[i])) i += 1;
@@ -70,6 +72,9 @@ function restore(args) {
   const indexOnly =
     (long(args, '--staged') || short(args, 'S')) && !(long(args, '--worktree') || short(args, 'W'));
   if (indexOnly) return null;
+  if (long(args, '--patch') || short(args, 'p')) {
+    return 'This git restore overwrites uncommitted changes.';
+  }
   const dd = args.indexOf('--');
   if (dd !== -1 && dd < args.length - 1) return 'This git restore overwrites uncommitted changes.';
   const paths = [];
@@ -90,7 +95,8 @@ const SUBCOMMANDS = {
       : null,
   checkout,
   switch: (args) =>
-    long(args, '--force', '--discard-changes') || short(args, 'f')
+    long(args, '--force', '--discard-changes', '--force-create') ||
+    short(args, 'f') || short(args, 'C')
       ? 'This git switch discards uncommitted changes.'
       : null,
   restore,

@@ -61,11 +61,12 @@ private-key BEGIN [A-Z0-9 ]{0,30}PRIVATE KEY
 credential-url (mongodb(\+srv)?|postgres(ql)?|mysql|mariadb|rediss?|amqps?|nats|smtps?|ftps?|https?)(\+[a-z0-9]+)?://[^/@ "'`]*:[^/@ "'`]+@[^/ "'`]+
 unix-home-path /(Users|home)/[A-Za-z0-9._-]+/
 windows-home-path [A-Za-z]:\\{1,2}Users\\{1,2}[A-Za-z0-9._-]+\\
+secret-assignment ^[ ]*(export[ ]+)?[A-Z0-9_]*TOKEN[ ]*=[ ]*["']?[^ "'`,;()]{6,}
 '@
 
 # Case-insensitive rules, identical to rules-i in sanitize-scan.sh.
 $ruleTableIgnoreCase = @'
-secret-assignment (^|[^A-Za-z0-9_])[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN|TOKEN)["']?[ ]*[:=][ ]*["']?[^ "'`,;()]{6,}
+secret-assignment (^|[^A-Za-z0-9_])[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN)["']?[ ]*(:=|[:=])[ ]*["']?[^ "'`,;()]{6,}|(^|[^A-Za-z0-9_])[A-Z0-9_]*TOKEN["']?[ ]*(:=|[:=])[ ]*["'][^ "'`,;()]{6,}["']|^[ ]*(-[ ]+)?["']?[A-Z0-9_-]*TOKEN["']?:[ ]+["']?[^ "'`,;(){}]{6,}[ ]*(#.*)?$
 bearer-token (^|[^A-Za-z0-9_])Bearer[ ]+[A-Za-z0-9._~+/=-]{20,}
 '@
 
@@ -75,8 +76,9 @@ $allowedUrls = @(
 )
 
 $allowedSecrets = @(
-    '([:=][ ]*["'']?|Bearer[ ]+)(\$|<|\{|%[sd]|replace[-_]|change[-_]?me|your[-_]|example|placeholder|redacted|dummy|fake|mock|sample|todo|x{3,}|\*+|os\.|process\.env|getenv)',
-    '([:=][ ]*["'']?|Bearer[ ]+)(password|passwd|pwd|secret|token|none|null|true|false|nil|undefined|string)(["'']?$|[ ])'
+    '((:=|[:=])[ ]*["'']?|Bearer[ ]+)(\$|<|\{|%[sd]|replace[-_]|your[-_]|x{3,}|\*+|os\.|process\.env|getenv)',
+    '((:=|[:=])[ ]*["'']?|Bearer[ ]+)(change[-_]?me|example|placeholder|redacted|dummy|fake|mock|sample|todo)([-_.:/ ]|["'']?$)',
+    '((:=|[:=])[ ]*["'']?|Bearer[ ]+)(password|passwd|pwd|secret|token|none|null|true|false|nil|undefined|string)(["'']?$|[ ])'
 )
 
 function Get-Rules {
@@ -200,6 +202,7 @@ function Find-Matches {
     for ($i = 0; $i -lt $lines.Count; $i++) {
         $line = $lines[$i].TrimEnd("`r")
         if ($line.Contains("sanitize:allow")) { continue }
+        $seen = New-Object 'System.Collections.Generic.HashSet[string]'
         foreach ($rule in $Rules) {
             $found = $rule.Regex.Matches($line)
             if ($found.Count -eq 0) { continue }
@@ -207,7 +210,7 @@ function Find-Matches {
                 -not ($found | Where-Object { -not (Test-Allowed $_.Value $allowedUrls) })) { continue }
             if (($rule.Name -eq "secret-assignment" -or $rule.Name -eq "bearer-token") -and
                 -not ($found | Where-Object { -not (Test-Allowed $_.Value $allowedSecrets -IgnoreCase) })) { continue }
-            "[FAIL] ${File}:$($i + 1): $($rule.Name)"
+            if ($seen.Add($rule.Name)) { "[FAIL] ${File}:$($i + 1): $($rule.Name)" }
         }
     }
 }

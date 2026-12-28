@@ -161,6 +161,14 @@ export const KEYWORD_SECRETS = {
     `${join('WEBHOOK_SIGNING', '_KEY')}=${RAND40}\n${join('SERVICE', '_PWD')}=${RAND40}\n`,
   'signing-hyphen.yaml': `${join('signing', '-key')}: ${RAND40}\n`,
   'bearer.txt': `Authorization: ${join('Bea', 'rer')} ${RAND40}\n`,
+  'go-authtoken.go': `${join('auth', 'Token')} := "${RAND40}"\n`,
+  'quoted-token.js': `const token = "${RAND40}";\n`,
+  'yaml-token.yml': `api_token: ${RAND40}\n`,
+  'todo-prefix.env': `DB_${'PASSWORD'}=todo${RAND40}\n`,
+  'sample-prefix.env': `API_${'KEY'}=sample${RAND40}\n`,
+  'example-prefix.env': `${join('SEC', 'RET')}=example${RAND40}\n`,
+  'placeholder-prefix.env': `${join('API', '_KEY')}=placeholder${RAND40}\n`,
+  'changeme-prefix.env': `${join('API', '_KEY')}=changeme${RAND40}\n`,
 };
 export const KEYWORD_SECRET_VALUE = RAND40;
 
@@ -187,6 +195,15 @@ export const BENIGN = [
   'Authorization: Bearer replace-with-api-token',
   'token: string',
   'password: null',
+  'const token = req.headers.authorization;',
+  '  token = getSessionToken();',
+  'const auth = { token: req.headers.authorization, ok: true };',
+  'DB_PASSWORD=example-value',
+  'API_KEY=sample_key',
+  'SECRET="placeholder"',
+  'DB_PASSWORD=todo-fill-in',
+  'authToken := os.Getenv("AUTH_TOKEN")',
+  'authToken := "CHANGE_ME_PLEASE"',
 ];
 
 /** The POSIX shell under test; the coverage run points this at a kcov wrapper. */

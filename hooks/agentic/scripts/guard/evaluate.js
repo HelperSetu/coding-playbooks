@@ -126,8 +126,20 @@ const EXEC_WITH_VALUE = new Set([
 
 function skipOpts(args, start, withValue) {
   let i = start;
-  while (i < args.length && args[i].startsWith('-') && args[i] !== '--') {
-    i += withValue.has(args[i]) ? 2 : 1;
+  while (i < args.length && args[i].startsWith('-') && args[i].length > 1 && args[i] !== '--') {
+    const arg = args[i];
+    if (arg.startsWith('--')) {
+      i += withValue.has(arg) ? 2 : 1;
+      continue;
+    }
+    let consumedNext = false;
+    for (let j = 1; j < arg.length; j += 1) {
+      if (withValue.has(`-${arg[j]}`)) {
+        consumedNext = j === arg.length - 1;
+        break;
+      }
+    }
+    i += consumedNext ? 2 : 1;
   }
   return i;
 }
@@ -136,7 +148,10 @@ function skipOpts(args, start, withValue) {
 function sshCommand(args) {
   let i = skipOpts(args, 0, SSH_WITH_VALUE);
   if (args[i] === '--') i += 1;
-  const rest = args.slice(i + 1);
+  i += 1; // destination host
+  i = skipOpts(args, i, SSH_WITH_VALUE);
+  if (args[i] === '--') i += 1;
+  const rest = args.slice(i);
   return rest.length ? rest : null;
 }
 

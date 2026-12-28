@@ -69,15 +69,18 @@ function cmdRemoveRule(args, context) {
   return removeRule(args, context);
 }
 
+const MATCH_ALL_GLOB = /^[?*]*\*[?*]*$/;
+const MATCH_ALL_PATH = /^(?:\.\/)?(?:\*\.\*|[?*/]*\*[?*/]*)$/;
+
 function hasRealFindFilter(args) {
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
     if (FIND_OTHER_FILTERS.test(arg)) return true;
     const val = args[i + 1] ?? '';
     if (!val) continue;
-    if (/^-i?name$/.test(arg) && !/^\*{1,2}$/.test(val) && val !== '*.*') return true;
-    if (/^-i?(path|wholename)$/.test(arg) && !/^(?:\.\/)?\*{1,2}$/.test(val)) return true;
-    if (/^-i?regex$/.test(arg) && !/^\^?\.\*\$?$/.test(val)) return true;
+    if (/^-i?name$/.test(arg) && !MATCH_ALL_GLOB.test(val) && val !== '*.*') return true;
+    if (/^-i?(path|wholename)$/.test(arg) && !MATCH_ALL_PATH.test(val)) return true;
+    if (/^-i?regex$/.test(arg) && !/^\^?\.[*+]\$?$/.test(val)) return true;
   }
   return false;
 }

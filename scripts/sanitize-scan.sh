@@ -71,11 +71,12 @@ private-key BEGIN [A-Z0-9 ]{0,30}PRIVATE KEY
 credential-url (mongodb(\+srv)?|postgres(ql)?|mysql|mariadb|rediss?|amqps?|nats|smtps?|ftps?|https?)(\+[a-z0-9]+)?://[^/@ "'`]*:[^/@ "'`]+@[^/ "'`]+
 unix-home-path /(Users|home)/[A-Za-z0-9._-]+/
 windows-home-path [A-Za-z]:\\{1,2}Users\\{1,2}[A-Za-z0-9._-]+\\
+secret-assignment ^[ ]*(export[ ]+)?[A-Z0-9_]*TOKEN[ ]*=[ ]*["']?[^ "'`,;()]{6,}
 RULES
 
 # Case-insensitive rules; expressions must also be valid .NET regex.
 cat > "$WORK/rules-i" <<'RULES_I'
-secret-assignment (^|[^A-Za-z0-9_])[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN|TOKEN)["']?[ ]*[:=][ ]*["']?[^ "'`,;()]{6,}
+secret-assignment (^|[^A-Za-z0-9_])[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN)["']?[ ]*(:=|[:=])[ ]*["']?[^ "'`,;()]{6,}|(^|[^A-Za-z0-9_])[A-Z0-9_]*TOKEN["']?[ ]*(:=|[:=])[ ]*["'][^ "'`,;()]{6,}["']|^[ ]*(-[ ]+)?["']?[A-Z0-9_-]*TOKEN["']?:[ ]+["']?[^ "'`,;(){}]{6,}[ ]*(#.*)?$
 bearer-token (^|[^A-Za-z0-9_])Bearer[ ]+[A-Za-z0-9._~+/=-]{20,}
 RULES_I
 
@@ -89,8 +90,9 @@ ALLOWED
 # A generic secret assignment or bearer header is accepted when its value is a
 # placeholder or runtime lookup expression (matched case-insensitively).
 cat > "$WORK/allowed-secrets" <<'ALLOWED_SECRETS'
-([:=][ ]*["']?|Bearer[ ]+)(\$|<|\{|%[sd]|replace[-_]|change[-_]?me|your[-_]|example|placeholder|redacted|dummy|fake|mock|sample|todo|x{3,}|\*+|os\.|process\.env|getenv)
-([:=][ ]*["']?|Bearer[ ]+)(password|passwd|pwd|secret|token|none|null|true|false|nil|undefined|string)(["']?$|[ ])
+((:=|[:=])[ ]*["']?|Bearer[ ]+)(\$|<|\{|%[sd]|replace[-_]|your[-_]|x{3,}|\*+|os\.|process\.env|getenv)
+((:=|[:=])[ ]*["']?|Bearer[ ]+)(change[-_]?me|example|placeholder|redacted|dummy|fake|mock|sample|todo)([-_.:/ ]|["']?$)
+((:=|[:=])[ ]*["']?|Bearer[ ]+)(password|passwd|pwd|secret|token|none|null|true|false|nil|undefined|string)(["']?$|[ ])
 ALLOWED_SECRETS
 
 # Extra rules from the scanned repository and from the environment.

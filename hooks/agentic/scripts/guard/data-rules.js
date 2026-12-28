@@ -95,8 +95,11 @@ function isGhApiDelete(args) {
   const rest = args.slice(1);
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i];
-    if ((arg === '-X' || arg === '--method') && /^delete$/i.test(rest[i + 1] ?? '')) return true;
-    if (/^(-X|--method=)delete$/i.test(arg)) return true;
+    if (arg === '--') break;
+    if ((arg === '--method' || /^-[A-Za-z]*X$/.test(arg)) && /^delete$/i.test(rest[i + 1] ?? '')) {
+      return true;
+    }
+    if (/^(--method=|-[A-Za-z]*X=?)delete$/i.test(arg)) return true;
   }
   return false;
 }
