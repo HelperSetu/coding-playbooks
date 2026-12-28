@@ -7,7 +7,7 @@ modes of `coding-playbooks` (`v0.3.0`).
 
 | Component | Location | Responsibility | Runtime Requirement |
 | :--- | :--- | :--- | :--- |
-| **Catalog (source of truth)** | [catalog.json](../catalog.json) | Declares all 44 published items (`kind`, `id`, `defaultTarget`, `basePrefix`, `files`, `rawUrl`, `tags`, `description`). | None (data) |
+| **Catalog (source of truth)** | [catalog.json](../catalog.json) | Declares all 47 published items (`kind`, `id`, `defaultTarget`, `basePrefix`, `files`, `rawUrl`, `tags`, `description`). | None (data) |
 | **Catalog generator & checker** | [scripts/catalog.mjs](../scripts/catalog.mjs) | Generates [catalog.tsv](../catalog.tsv) and `rawUrl` fields (`--write`); validates parity, safe paths, links, raw URLs, pinned versions, and counts (`--check`). | Node.js >= 22 (repo dev only) |
 | **Remote installers** | [scripts/use.sh](../scripts/use.sh), [scripts/use.ps1](../scripts/use.ps1) | Fetch catalog entries by URI over HTTPS (or `--base-url` / `-BaseUrl`), stage downloads before writing, guard against overwrites and unsafe paths. | POSIX `sh` + `curl`/`wget`, or PowerShell |
 | **Sanitization scanners** | [scripts/sanitize-scan.sh](../scripts/sanitize-scan.sh), [scripts/sanitize-scan.ps1](../scripts/sanitize-scan.ps1) | Scan working tree (tracked + untracked non-ignored) or `--staged` / `-Staged` blobs for credentials, `.env` files, and local paths. | POSIX `sh` + `grep`/`sed`/`tr`, or PowerShell |

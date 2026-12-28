@@ -19,7 +19,7 @@ Every file is **directly addressable by URI**—fetch, execute, or extend indivi
 - **Zero-clone remote consumption**: Reference any Markdown file, script, Git hook, or GitHub Actions `workflow_call` by pinned tag URI (e.g., `@v0.3.0`).
 - **Per-agent hook bundles & safety guard**: Separate hook configs for Antigravity, Claude Code, Codex, Cursor (also called Grok Build desktop), and Gemini CLI, backed by a command-parsing safety guard.
 - **Public-safe & compliance-first**: Built-in POSIX `sh` and PowerShell sanitization scanners (no matched values printed, exit `0`/`1`/`2`), plus **Apache-2.0** and `THIRD_PARTY_NOTICES.md` attribution hygiene.
-- **Symmetric stack bundles**: Each included stack (`typescript-node`, `python-fastapi`, `astro`, `flutter-dart`, `containers-docker`) ships a matched **Rule + Skill + Template** trio.
+- **Symmetric stack bundles**: Each included stack (`typescript-node`, `python-fastapi`, `astro`, `flutter-dart`, `containers-docker`, `go`) ships a matched **Rule + Skill + Template** trio.
 - **Safe installs**: `use.sh` / `use.ps1` download all files before writing, never overwrite differing files without `--force` / `-Force`, reject unsafe catalog paths, and honour worktrees and `core.hooksPath`.
 
 ---
@@ -41,7 +41,7 @@ curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/
 ### 2. Install a skill, rule, hook, or template into any repo
 
 ```sh
-# List All 44 available playbooks
+# List All 47 available playbooks
 curl -fsSL https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/scripts/use.sh | sh -s -- --ref v0.3.0 --list
 
 # Install universal engineering rules (AGENTS.md) or a skill
@@ -96,6 +96,7 @@ Read the full [Remote URI Consumption Guide](./docs/remote-usage.md) for agent h
 | **Astro** | [astro.md](./rules/stacks/astro.md) | [SKILL.md](./skills/stacks/astro/SKILL.md) | [content.config.template.ts](./templates/stacks/astro/content.config.template.ts) (installs as `src/content.config.ts`) |
 | **Flutter / Dart** | [flutter-dart.md](./rules/stacks/flutter-dart.md) | [SKILL.md](./skills/stacks/flutter-dart/SKILL.md) | [analysis_options.strict.yaml](./templates/stacks/flutter-dart/analysis_options.strict.yaml) (installs as `analysis_options.yaml`) |
 | **Containers / Docker** | [containers-docker.md](./rules/stacks/containers-docker.md) | [SKILL.md](./skills/stacks/containers-docker/SKILL.md) | [Dockerfile.multi-stage](./templates/stacks/containers-docker/Dockerfile.multi-stage) (`Dockerfile`), [dockerignore](./templates/stacks/containers-docker/dockerignore) (`.dockerignore`) |
+| **Go** | [go.md](./rules/stacks/go.md) | [SKILL.md](./skills/stacks/go/SKILL.md) | [golangci.yml](./templates/stacks/go/golangci.yml) (`.golangci.yml`), [ci.yml](./templates/stacks/go/ci.yml) (`.github/workflows/ci.yml`) |
 
 ---
 
@@ -125,7 +126,7 @@ Looking for official framework skills like **Angular** (`angular/skills`) or **G
 | :--- | :--- | :--- |
 | **AI / URI Indexes** | GEO summary (`llms.txt`), JSON & TSV catalogs (source of truth: `catalog.json`) | [llms.txt](./llms.txt), [catalog.json](./catalog.json), [catalog.tsv](./catalog.tsv) |
 | **Core Skills** | Sanitization, repo hygiene, safe dependency upgrades, monorepo hygiene, contract sync, graphify navigation | [skills/](./skills) |
-| **Stack Skills** | TypeScript/Node, Python/FastAPI, Astro, Flutter/Dart, Containers/Docker | [skills/stacks/](./skills/stacks) |
+| **Stack Skills** | TypeScript/Node, Python/FastAPI, Astro, Flutter/Dart, Containers/Docker, Go | [skills/stacks/](./skills/stacks) |
 | **Agent Personas** | Code reviewer, architecture reviewer | [agents/](./agents) |
 | **Coding Rules** | Universal `AGENTS.md`, security & hygiene, monorepo, and stack rules | [rules/](./rules) |
 | **Workflow Guides** | Release checklist, incident triage playbook | [workflows/guides/](./workflows/guides) |

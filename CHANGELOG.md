@@ -53,8 +53,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `hooks/agentic/cursor/hooks.json` (`.cursor/hooks.json`; Cursor / Grok Build desktop, `failClosed: true`).
   - `hooks/agentic/gemini/settings.json` (`.gemini/settings.json`; denies because Gemini CLI cannot prompt).
   - All agent configs other than Claude Code 2.1.358 were verified by running the configured command strings per each vendor's documentation *(verified against documentation only)*.
-- **Catalog generator and checker (`scripts/catalog.mjs`)**: `--write` regenerates `catalog.tsv` and `rawUrl` fields from `catalog.json` (now 44 entries); `--check` validates parity, safe paths, file existence, `plugin.json` version, `CHANGELOG.md` entry, relative links, raw URLs, pinned versions, and doc counts.
+- **Catalog generator and checker (`scripts/catalog.mjs`)**: `--write` regenerates `catalog.tsv` and `rawUrl` fields from `catalog.json` (now 47 entries); `--check` validates parity, safe paths, file existence, `plugin.json` version, `CHANGELOG.md` entry, relative links, raw URLs, pinned versions, and doc counts.
 - **Installer mirror flag**: `--base-url` / `-BaseUrl` on `scripts/use.sh` and `scripts/use.ps1`.
+- **New stack bundle (`go`)**: Matched rule (`rules/stacks/go.md`), skill (`skills/stacks/go/SKILL.md`), and templates (`templates/stacks/go/golangci.yml` installing as `.golangci.yml`, `templates/stacks/go/ci.yml` installing as `.github/workflows/ci.yml`) covering Go 1.26+, `golangci-lint` v2, fail-closed config, embedded advisory-locked migrations, parameterized SQL, webhook signature verification, idempotent consumers, and `-race` / coverage / `govulncheck` CI gates.
 - **New skill**: `skills/codebase-navigation-graphify/SKILL.md` for local code-graph navigation with `graphify` (`--code-only`, pinned `0.9.100`).
 - **Tests, lint, and coverage (`tests/`, `package.json`, `eslint.config.mjs`)**:
   - Dev-only `package.json` (consumers still need no dependencies).
@@ -69,7 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Guard launchers**: `hooks/agentic/scripts/pre-tool-guard.sh` and `.ps1` are now thin launchers that delegate to `pre-tool-safety.js` via Node.js (`PLAYBOOKS_NODE` override supported) and fail closed if Node.js or the script is missing.
 - **Formatter (`hooks/agentic/scripts/post-tool-format.js`)**: Runs only already-installed local formatters (resolving local `prettier` via `node` directly instead of npm `.cmd` shims on Windows), never downloads anything, and never blocks the agent.
 - **Dependency audit structure**: Split `audit_dependencies.py` into `audit_dependencies.py`, `dep_collect.py`, and `dep_registry.py` (Python 3.11+ required).
-- **Catalog count & pinned refs**: Updated catalog to 44 entries and pinned docs/URLs to `v0.3.0`.
+- **Catalog count & pinned refs**: Updated catalog to 47 entries and pinned docs/URLs to `v0.3.0`.
 - **Reusable workflow inputs**: `.github/workflows/sanitize.yml` `ref` input now defaults to empty (`""`), using `job.workflow_sha`.
 
 ### Removed

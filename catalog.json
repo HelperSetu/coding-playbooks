@@ -214,6 +214,25 @@
       "description": "Containers and Docker playbook covering multi-stage builds, non-root execution, signals, and secret safety."
     },
     {
+      "kind": "skill",
+      "id": "stacks/go",
+      "defaultTarget": ".agents/skills/go",
+      "basePrefix": "skills/stacks/go/",
+      "files": [
+        "skills/stacks/go/SKILL.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/skills/stacks/go/SKILL.md",
+      "tags": [
+        "go",
+        "golang",
+        "backend",
+        "http",
+        "golangci-lint",
+        "sql"
+      ],
+      "description": "Go 1.26+ backend playbook covering HTTP timeouts, fail-closed config, embedded migrations, idempotent consumers, and race-tested CI gates."
+    },
+    {
       "kind": "agent",
       "id": "code-reviewer",
       "defaultTarget": ".agents/agents",
@@ -377,6 +396,22 @@
         "rules"
       ],
       "description": "Containers and Docker non-root execution, multi-stage builds, signals, and secret-safety rules."
+    },
+    {
+      "kind": "rule",
+      "id": "stacks/go",
+      "defaultTarget": ".agents/rules",
+      "basePrefix": "rules/stacks/",
+      "files": [
+        "rules/stacks/go.md"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/rules/stacks/go.md",
+      "tags": [
+        "go",
+        "golang",
+        "rules"
+      ],
+      "description": "Go 1.26+ layout, context, fail-closed config, parameterized SQL, webhook safety, and verification rules."
     },
     {
       "kind": "workflow",
@@ -831,6 +866,26 @@
         "template"
       ],
       "description": "Multi-stage non-root Dockerfile and .dockerignore baseline templates."
+    },
+    {
+      "kind": "template",
+      "id": "stacks/go",
+      "defaultTarget": ".",
+      "basePrefix": "templates/stacks/go/",
+      "files": [
+        "templates/stacks/go/golangci.yml:.golangci.yml",
+        "templates/stacks/go/ci.yml:.github/workflows/ci.yml"
+      ],
+      "rawUrl": "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/v0.3.0/templates/stacks/go/golangci.yml",
+      "tags": [
+        "go",
+        "golang",
+        "golangci-lint",
+        "ci",
+        "github-actions",
+        "template"
+      ],
+      "description": "Drop-in golangci-lint v2 configuration (.golangci.yml) and GitHub Actions Go CI workflow (.github/workflows/ci.yml)."
     }
   ]
 }

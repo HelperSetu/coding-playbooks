@@ -10,6 +10,7 @@ skill	stacks/python-fastapi	.agents/skills/python-fastapi	skills/stacks/python-f
 skill	stacks/astro	.agents/skills/astro	skills/stacks/astro/	skills/stacks/astro/SKILL.md	Astro web playbook covering Zero-JS defaults, Content Layer API, server:defer islands, and astro check.
 skill	stacks/flutter-dart	.agents/skills/flutter-dart	skills/stacks/flutter-dart/	skills/stacks/flutter-dart/SKILL.md	Flutter and Dart playbook covering StatelessWidget structure, async safety, 300-LOC splits, and Drift sync.
 skill	stacks/containers-docker	.agents/skills/containers-docker	skills/stacks/containers-docker/	skills/stacks/containers-docker/SKILL.md	Containers and Docker playbook covering multi-stage builds, non-root execution, signals, and secret safety.
+skill	stacks/go	.agents/skills/go	skills/stacks/go/	skills/stacks/go/SKILL.md	Go 1.26+ backend playbook covering HTTP timeouts, fail-closed config, embedded migrations, idempotent consumers, and race-tested CI gates.
 agent	code-reviewer	.agents/agents	agents/	agents/code-reviewer.md	Language-agnostic senior code reviewer persona focused on correctness, security, and maintainability.
 agent	architecture-reviewer	.agents/agents	agents/	agents/architecture-reviewer.md	Stack-agnostic architecture and boundary reviewer persona.
 rule	AGENTS	.	rules/	rules/AGENTS.md	Universal engineering rules for agentic and human coding workflows.
@@ -20,6 +21,7 @@ rule	stacks/python-fastapi	.agents/rules	rules/stacks/	rules/stacks/python-fasta
 rule	stacks/astro	.agents/rules	rules/stacks/	rules/stacks/astro.md	Astro Zero-JS baseline, Content Layer schemas, server islands, and astro:env rules.
 rule	stacks/flutter-dart	.agents/rules	rules/stacks/	rules/stacks/flutter-dart.md	Flutter and Dart strict analysis, StatelessWidget, async BuildContext, and modularity rules.
 rule	stacks/containers-docker	.agents/rules	rules/stacks/	rules/stacks/containers-docker.md	Containers and Docker non-root execution, multi-stage builds, signals, and secret-safety rules.
+rule	stacks/go	.agents/rules	rules/stacks/	rules/stacks/go.md	Go 1.26+ layout, context, fail-closed config, parameterized SQL, webhook safety, and verification rules.
 workflow	release-checklist	docs/workflows	workflows/guides/	workflows/guides/release-checklist.md	Stack-agnostic pre-release, tagging, and post-release verification checklist.
 workflow	incident-triage	docs/workflows	workflows/guides/	workflows/guides/incident-triage.md	Universal framework for stabilizing, diagnosing, and following up on incidents.
 hook	git/pre-commit	.git/hooks	hooks/git/	hooks/git/pre-commit,scripts/sanitize-scan.sh:sanitize-scan.sh	Git pre-commit hook blocking staged .env files, secrets, private keys, and local paths.
@@ -43,3 +45,4 @@ template	stacks/python-fastapi	.	templates/stacks/python-fastapi/	templates/stac
 template	stacks/astro	.	templates/stacks/astro/	templates/stacks/astro/content.config.template.ts:src/content.config.ts	Astro Content Layer API Zod schema baseline template.
 template	stacks/flutter-dart	.	templates/stacks/flutter-dart/	templates/stacks/flutter-dart/analysis_options.strict.yaml:analysis_options.yaml	Strict Flutter/Dart analysis_options.yaml baseline.
 template	stacks/containers-docker	.	templates/stacks/containers-docker/	templates/stacks/containers-docker/Dockerfile.multi-stage:Dockerfile,templates/stacks/containers-docker/dockerignore:.dockerignore	Multi-stage non-root Dockerfile and .dockerignore baseline templates.
+template	stacks/go	.	templates/stacks/go/	templates/stacks/go/golangci.yml:.golangci.yml,templates/stacks/go/ci.yml:.github/workflows/ci.yml	Drop-in golangci-lint v2 configuration (.golangci.yml) and GitHub Actions Go CI workflow (.github/workflows/ci.yml).
