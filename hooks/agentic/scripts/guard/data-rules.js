@@ -91,11 +91,25 @@ function aws(args) {
     : null;
 }
 
+function isGhApiDelete(args) {
+  const rest = args.slice(1);
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i];
+    if ((arg === '-X' || arg === '--method') && /^delete$/i.test(rest[i + 1] ?? '')) return true;
+    if (/^(-X|--method=)delete$/i.test(arg)) return true;
+  }
+  return false;
+}
+
 function gh(args) {
   const positionals = args.filter((arg) => !arg.startsWith('-'));
-  return positionals[0] === 'repo' && positionals[1] === 'delete'
-    ? 'This deletes a GitHub repository.'
-    : null;
+  if (positionals[0] === 'repo' && positionals[1] === 'delete') {
+    return 'This deletes a GitHub repository.';
+  }
+  if (positionals[0] === 'api' && isGhApiDelete(args.slice(args.indexOf('api')))) {
+    return 'This sends a DELETE request through the GitHub API.';
+  }
+  return null;
 }
 
 const INFRA_RULES = {

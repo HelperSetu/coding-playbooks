@@ -8,7 +8,7 @@ const { broadKind, isAnchored, joinBase } = require('./paths.js');
 
 const RECURSIVE_DELETE = 'Recursive deletion of a root, home, current or parent directory.';
 const DISK = 'This writes directly to a disk or filesystem.';
-const FIND_FILTERS = /^-(i?name|i?path|i?regex|i?wholename|newer|mtime|mmin|size|empty|user|perm)$/;
+const FIND_OTHER_FILTERS = /^-(newer|mtime|mmin|size|empty|user|perm)$/;
 const DEVICE = /^\/dev\/(?!null$|zero$|stdout$|stderr$|tty)/;
 
 // A short rm cluster, or an abbreviation of PowerShell's -Recurse. `-Force` is neither.
@@ -69,6 +69,19 @@ function cmdRemoveRule(args, context) {
   return removeRule(args, context);
 }
 
+function hasRealFindFilter(args) {
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (FIND_OTHER_FILTERS.test(arg)) return true;
+    const val = args[i + 1] ?? '';
+    if (!val) continue;
+    if (/^-i?name$/.test(arg) && !/^\*{1,2}$/.test(val) && val !== '*.*') return true;
+    if (/^-i?(path|wholename)$/.test(arg) && !/^(?:\.\/)?\*{1,2}$/.test(val)) return true;
+    if (/^-i?regex$/.test(arg) && !/^\^?\.\*\$?$/.test(val)) return true;
+  }
+  return false;
+}
+
 function findRule(args) {
   const deletes = args.includes('-delete') ||
     args.some((arg, i) => /^-(exec|execdir|ok)$/.test(arg) && /(^|\/)rm$/.test(args[i + 1] ?? ''));
@@ -76,8 +89,7 @@ function findRule(args) {
   const firstExpression = args.findIndex((arg) => /^[-(!]/.test(arg));
   const starts = args.slice(0, firstExpression === -1 ? args.length : firstExpression);
   const kinds = (starts.length ? starts : ['.']).map(broadKind);
-  const filtered = args.some((arg) => FIND_FILTERS.test(arg));
-  return kinds.includes('root') || (kinds.includes('local') && !filtered)
+  return kinds.includes('root') || (kinds.includes('local') && !hasRealFindFilter(args))
     ? 'find would delete everything under a broad starting directory.'
     : null;
 }

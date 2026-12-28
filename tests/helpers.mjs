@@ -150,6 +150,20 @@ export const SECRETS = {
   'escaped windows home path': join('C:', '\\\\', 'Users', '\\\\', 'jdoe', '\\\\', 'app'),
 };
 
+const RAND40 = body(40);
+/** Keyword/header assignment cases mapped to filename -> content. */
+export const KEYWORD_SECRETS = {
+  'internal-token.txt': `${join('INTERNAL', '_TOKEN')}=${RAND40}\n`,
+  'password-colon.yaml': `${join('pass', 'word')}: ${RAND40}\n`,
+  'apikey-camel.js': `${join('api', 'Key')} = "${RAND40}"\n`,
+  'pk-live.txt': `key = ${join('pk', '_live_', RAND40)}\n`,
+  'signing-and-pwd.txt':
+    `${join('WEBHOOK_SIGNING', '_KEY')}=${RAND40}\n${join('SERVICE', '_PWD')}=${RAND40}\n`,
+  'signing-hyphen.yaml': `${join('signing', '-key')}: ${RAND40}\n`,
+  'bearer.txt': `Authorization: ${join('Bea', 'rer')} ${RAND40}\n`,
+};
+export const KEYWORD_SECRET_VALUE = RAND40;
+
 /** Values that look close to a rule but must not fail a build. */
 export const BENIGN = [
   'DATABASE_URL=postgres://user:password@localhost:5432/app_dev',
@@ -163,6 +177,16 @@ export const BENIGN = [
   'const sk = "sk-your-key-here";',
   'AKIA is the prefix of an access key id',
   'gh_token_placeholder',
+  'INTERNAL_TOKEN=CHANGE_ME_PLEASE',
+  'password: ${DB_PASSWORD}',
+  'apiKey = "YOUR_API_KEY_HERE"',
+  'signing-key: replace-with-signing-key',
+  'SERVICE_PWD=PLACEHOLDER_VALUE',
+  'Authorization: Bearer <your-token>',
+  'Authorization: Bearer your-token-goes-here-123',
+  'Authorization: Bearer replace-with-api-token',
+  'token: string',
+  'password: null',
 ];
 
 /** The POSIX shell under test; the coverage run points this at a kcov wrapper. */

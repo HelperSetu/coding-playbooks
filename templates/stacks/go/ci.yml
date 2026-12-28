@@ -114,3 +114,40 @@ jobs:
           repo-checkout: false
           go-version-input: ${{ env.GO_VERSION }}
           go-package: ./...
+
+  migrations:
+    name: Check released migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Adjust the path pattern below if SQL migrations live outside migrations/.
+      - name: Reject edits, deletes, or renames of released migrations
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base="$(git merge-base "origin/${BASE_REF}" HEAD)"
+          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            base="$BEFORE_SHA"
+          else
+            echo "No base commit available (initial push); skipping migration immutability check."
+            exit 0
+          fi
+          changed="$(git -c core.quotepath=off diff --no-renames --name-status --diff-filter=MDT "$base" HEAD |
+            grep -E $'\t([^/\t]+/)*migrations/.*\\.sql$' || true)"
+          if [ -n "$changed" ]; then
+            echo "::error::Released SQL migrations must not be edited, renamed, or deleted. Add a new migration instead."
+            echo "$changed"
+            exit 1
+          fi
+          echo "Migration immutability check passed (base: ${base})."

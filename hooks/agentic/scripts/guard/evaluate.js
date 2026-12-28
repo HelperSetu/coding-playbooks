@@ -106,6 +106,62 @@ function embedded(program, args, command) {
   return null;
 }
 
+const SSH_WITH_VALUE = new Set([
+  '-B', '-b', '-c', '-D', '-E', '-e', '-F', '-I', '-i', '-J',
+  '-L', '-l', '-m', '-O', '-o', '-p', '-Q', '-R', '-S', '-W', '-w',
+]);
+const CONTAINER_CLIENTS = new Set(['docker', 'docker-compose', 'podman', 'kubectl']);
+const CONTAINER_GLOBAL_WITH_VALUE = new Set([
+  '-H', '--host', '--context', '-c', '--config', '-l', '--log-level',
+  '-n', '--namespace', '--kubeconfig',
+]);
+const COMPOSE_WITH_VALUE = new Set([
+  '-f', '--file', '-p', '--project-name', '--env-file', '--profile',
+  '--project-directory', '--ansi', '--progress', '--parallel',
+]);
+const EXEC_WITH_VALUE = new Set([
+  '-u', '--user', '-w', '--workdir', '-e', '--env', '--env-file',
+  '-n', '--namespace', '--index', '-c', '--container', '--detach-keys', '--pod-running-timeout',
+]);
+
+function skipOpts(args, start, withValue) {
+  let i = start;
+  while (i < args.length && args[i].startsWith('-') && args[i] !== '--') {
+    i += withValue.has(args[i]) ? 2 : 1;
+  }
+  return i;
+}
+
+/** Remote command passed to ssh (after options and destination host). */
+function sshCommand(args) {
+  let i = skipOpts(args, 0, SSH_WITH_VALUE);
+  if (args[i] === '--') i += 1;
+  const rest = args.slice(i + 1);
+  return rest.length ? rest : null;
+}
+
+/** Command executed inside a container via docker/podman/kubectl exec. */
+function containerExecCommand(program, args) {
+  let i = skipOpts(args, 0, CONTAINER_GLOBAL_WITH_VALUE);
+  if ((program === 'docker' || program === 'podman') && args[i] === 'compose') {
+    i = skipOpts(args, i + 1, COMPOSE_WITH_VALUE);
+  } else if (program === 'docker-compose') {
+    i = skipOpts(args, i, COMPOSE_WITH_VALUE);
+  }
+  if (args[i] !== 'exec') return null;
+  i = skipOpts(args, i + 1, EXEC_WITH_VALUE);
+  if (args[i] === '--') i += 1;
+  else {
+    i += 1; // container / service / pod name
+    if (program === 'kubectl') {
+      const dd = args.indexOf('--', i);
+      if (dd !== -1) i = dd + 1;
+    } else if (args[i] === '--') i += 1;
+  }
+  const rest = args.slice(i);
+  return rest.length ? rest : null;
+}
+
 function findExecCommands(args) {
   const out = [];
   for (let i = 0; i < args.length; i += 1) {
@@ -145,6 +201,28 @@ function check(command, windows, depth, cwd = null) {
   }
   if (inner && depth < MAX_DEPTH) {
     return scan(inner.text, inner.windows ?? windows, depth + 1, cwd);
+  }
+  if (program === 'ssh' && depth < MAX_DEPTH) {
+    const remote = sshCommand(args);
+    if (remote) {
+      const sub = remote.length === 1
+        ? scan(remote[0], false, depth + 1, null)
+        : check(
+          { words: remote, redirects: [], heredoc: '', piped: false, pipedTo: null, pipedFrom: null },
+          false, depth + 1, null,
+        );
+      if (sub.reason) return sub;
+    }
+  }
+  if (CONTAINER_CLIENTS.has(program) && depth < MAX_DEPTH) {
+    const segment = containerExecCommand(program, args);
+    if (segment) {
+      const sub = check(
+        { words: segment, redirects: [], heredoc: '', piped: false, pipedTo: null, pipedFrom: null },
+        false, depth + 1, null,
+      );
+      if (sub.reason) return sub;
+    }
   }
   if (program === 'find' && depth < MAX_DEPTH) {
     for (const segment of findExecCommands(args)) {

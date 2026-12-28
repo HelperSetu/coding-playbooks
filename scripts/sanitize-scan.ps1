@@ -33,7 +33,7 @@ google-access-token ya29\.[0-9A-Za-z_-]{30,}
 anthropic-key sk-ant-[A-Za-z0-9]{2,12}-[A-Za-z0-9_-]{32,}
 openai-key sk-(proj|svcacct|admin)-[A-Za-z0-9_-]{32,}
 sk-api-key (^|[^A-Za-z0-9_-])sk-[A-Za-z0-9]{24,}
-stripe-key (^|[^A-Za-z0-9])(sk|rk)_(live|test|prod)_[A-Za-z0-9]{16,}
+stripe-key (^|[^A-Za-z0-9])((sk|rk)_(live|test|prod)|pk_live)_[A-Za-z0-9]{16,}
 webhook-signing-secret whsec_[A-Za-z0-9+/=]{24,}
 slack-token xox[abeoprs]-[A-Za-z0-9-]{10,}
 slack-app-token xapp-[0-9]-[A-Za-z0-9-]{20,}
@@ -59,9 +59,14 @@ aws-secret-access-key [Aa][Ww][Ss]_?[Ss][Ee][Cc][Rr][Ee][Tt]_?[Aa][Cc][Cc][Ee][S
 supabase-service-role-jwt eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*(InJvbGUiOiJzZXJ2aWNlX3JvbGUi|Jyb2xlIjoic2VydmljZV9yb2xlI|icm9sZSI6InNlcnZpY2Vfcm9sZS)[A-Za-z0-9_-]*\.[A-Za-z0-9_-]{20,}
 private-key BEGIN [A-Z0-9 ]{0,30}PRIVATE KEY
 credential-url (mongodb(\+srv)?|postgres(ql)?|mysql|mariadb|rediss?|amqps?|nats|smtps?|ftps?|https?)(\+[a-z0-9]+)?://[^/@ "'`]*:[^/@ "'`]+@[^/ "'`]+
-secret-assignment (^|[^A-Za-z0-9_])[A-Z0-9_]*(PASSWORD|PASSWD|SECRET|SECRET_KEY|API_KEY|PRIVATE_KEY|ACCESS_TOKEN|AUTH_TOKEN)["']?[ ]*[:=][ ]*["']?[^ "'`,;()]{6,}
 unix-home-path /(Users|home)/[A-Za-z0-9._-]+/
 windows-home-path [A-Za-z]:\\{1,2}Users\\{1,2}[A-Za-z0-9._-]+\\
+'@
+
+# Case-insensitive rules, identical to rules-i in sanitize-scan.sh.
+$ruleTableIgnoreCase = @'
+secret-assignment (^|[^A-Za-z0-9_])[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN|TOKEN)["']?[ ]*[:=][ ]*["']?[^ "'`,;()]{6,}
+bearer-token (^|[^A-Za-z0-9_])Bearer[ ]+[A-Za-z0-9._~+/=-]{20,}
 '@
 
 $allowedUrls = @(
@@ -70,8 +75,8 @@ $allowedUrls = @(
 )
 
 $allowedSecrets = @(
-    '[:=][ ]*["'']?(\$|<|\{|%[sd]|replace[-_]|change[-_]?me|your[-_]|example|placeholder|redacted|dummy|fake|mock|sample|todo|x{3,}|X{3,}|\*+|os\.|process\.env|getenv)',
-    '[:=][ ]*["'']?(password|passwd|secret|none|null|true|false)(["'']?$|[ ])'
+    '([:=][ ]*["'']?|Bearer[ ]+)(\$|<|\{|%[sd]|replace[-_]|change[-_]?me|your[-_]|example|placeholder|redacted|dummy|fake|mock|sample|todo|x{3,}|\*+|os\.|process\.env|getenv)',
+    '([:=][ ]*["'']?|Bearer[ ]+)(password|passwd|pwd|secret|token|none|null|true|false|nil|undefined|string)(["'']?$|[ ])'
 )
 
 function Get-Rules {
@@ -79,6 +84,10 @@ function Get-Rules {
     foreach ($line in ($ruleTable -split "`r?`n")) {
         $name, $pattern = $line -split ' ', 2
         $rules.Add(@{ Name = $name; Regex = [regex]::new($pattern) })
+    }
+    foreach ($line in ($ruleTableIgnoreCase -split "`r?`n")) {
+        $name, $pattern = $line -split ' ', 2
+        $rules.Add(@{ Name = $name; Regex = [regex]::new($pattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase) })
     }
 
     $custom = @()
@@ -175,9 +184,12 @@ function Read-Content {
 }
 
 function Test-Allowed {
-    param([string]$Value, [string[]]$Patterns = $allowedUrls)
+    param([string]$Value, [string[]]$Patterns = $allowedUrls, [switch]$IgnoreCase)
     foreach ($pattern in $Patterns) {
-        if ($Value -cmatch $pattern) { return $true }
+        if ($IgnoreCase) {
+            if ($Value -imatch $pattern) { return $true }
+        }
+        elseif ($Value -cmatch $pattern) { return $true }
     }
     return $false
 }
@@ -193,8 +205,8 @@ function Find-Matches {
             if ($found.Count -eq 0) { continue }
             if ($rule.Name -eq "credential-url" -and
                 -not ($found | Where-Object { -not (Test-Allowed $_.Value $allowedUrls) })) { continue }
-            if ($rule.Name -eq "secret-assignment" -and
-                -not ($found | Where-Object { -not (Test-Allowed $_.Value $allowedSecrets) })) { continue }
+            if (($rule.Name -eq "secret-assignment" -or $rule.Name -eq "bearer-token") -and
+                -not ($found | Where-Object { -not (Test-Allowed $_.Value $allowedSecrets -IgnoreCase) })) { continue }
             "[FAIL] ${File}:$($i + 1): $($rule.Name)"
         }
     }

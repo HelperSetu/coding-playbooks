@@ -3,17 +3,8 @@ import { describe, it, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  BENIGN,
-  SH,
-  SECRETS,
-  gitRepo,
-  posix,
-  powershell,
-  psArgs,
-  repo,
-  run,
-  tmpDir,
-  write,
+  BENIGN, KEYWORD_SECRETS, KEYWORD_SECRET_VALUE, SH, SECRETS,
+  gitRepo, posix, powershell, psArgs, repo, run, tmpDir, write,
 } from './helpers.mjs';
 
 const SCANNERS = {
@@ -99,6 +90,18 @@ for (const [name, scan] of Object.entries(SCANNERS)) {
       write(okDir, 'config.txt',
         'DB_PASSWORD=${DB_PASSWORD}\nJWT_SECRET=replace-with-local-secret\nAPI_KEY=changeme\n');
       assert.equal(scan(okDir).code, 0);
+    });
+
+    it('detects case-insensitive keywords, TOKEN, pk_live_, signing-key/PWD, and Bearer headers', (t) => {
+      const dir = tmpDir(t);
+      for (const [file, content] of Object.entries(KEYWORD_SECRETS)) write(dir, file, content);
+      const { code, out } = scan(dir);
+      assert.equal(code, 1, out);
+      for (const file of Object.keys(KEYWORD_SECRETS)) {
+        assert.match(out, new RegExp(`${file}:1:`), `missed ${file}: ${out}`);
+      }
+      assert.match(out, /signing-and-pwd\.txt:2: secret-assignment/);
+      assert.doesNotMatch(out, new RegExp(KEYWORD_SECRET_VALUE));
     });
 
     it('scans tracked files with spaces and non-ASCII names', (t) => {

@@ -45,6 +45,41 @@ function push(args) {
 
 const broadPath = (args) => args.some((arg) => BROAD_PATHSPEC.has(arg));
 
+const CHECKOUT_WITH_VALUE = new Set([
+  '-b', '-B', '--orphan', '--conflict', '--pathspec-from-file', '-U', '--unified',
+  '--inter-hunk-context',
+]);
+const RESTORE_WITH_VALUE = new Set(['-s', '--source', '--conflict', '--pathspec-from-file']);
+
+function checkout(args) {
+  if (long(args, '--force') || short(args, 'f') || broadPath(args) || args.includes('--')) {
+    return 'This git checkout overwrites uncommitted changes.';
+  }
+  if (long(args, '--orphan') || args.some((arg) => /^-[bB]$/.test(arg))) return null;
+  const positionals = [];
+  for (let i = 0; i < args.length; i += 1) {
+    if (CHECKOUT_WITH_VALUE.has(args[i])) i += 1;
+    else if (!args[i].startsWith('-')) positionals.push(args[i]);
+  }
+  return positionals.length >= 2 || positionals.some((p) => p.endsWith('/'))
+    ? 'This git checkout overwrites uncommitted changes.'
+    : null;
+}
+
+function restore(args) {
+  const indexOnly =
+    (long(args, '--staged') || short(args, 'S')) && !(long(args, '--worktree') || short(args, 'W'));
+  if (indexOnly) return null;
+  const dd = args.indexOf('--');
+  if (dd !== -1 && dd < args.length - 1) return 'This git restore overwrites uncommitted changes.';
+  const paths = [];
+  for (let i = 0; i < args.length; i += 1) {
+    if (RESTORE_WITH_VALUE.has(args[i])) i += 1;
+    else if (!args[i].startsWith('-')) paths.push(args[i]);
+  }
+  return paths.length > 0 ? 'This git restore overwrites uncommitted changes.' : null;
+}
+
 const SUBCOMMANDS = {
   push,
   reset: (args) =>
@@ -53,19 +88,12 @@ const SUBCOMMANDS = {
     (long(args, '--force') || short(args, 'f')) && !(long(args, '--dry-run') || short(args, 'n'))
       ? 'Forced git clean permanently deletes untracked files.'
       : null,
-  checkout: (args) =>
-    long(args, '--force') || short(args, 'f') || broadPath(args) || args.includes('--')
-      ? 'This git checkout overwrites uncommitted changes.'
-      : null,
+  checkout,
   switch: (args) =>
     long(args, '--force', '--discard-changes') || short(args, 'f')
       ? 'This git switch discards uncommitted changes.'
       : null,
-  restore: (args) => {
-    const indexOnly =
-      (long(args, '--staged') || short(args, 'S')) && !(long(args, '--worktree') || short(args, 'W'));
-    return !indexOnly && broadPath(args) ? 'This git restore overwrites uncommitted changes.' : null;
-  },
+  restore,
   stash: (args) =>
     args[0] === 'drop' || args[0] === 'clear' ? 'This permanently deletes stashed work.' : null,
   branch: (args) =>
