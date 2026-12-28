@@ -171,10 +171,22 @@ export const KEYWORD_SECRETS = {
   'changeme-prefix.env': `${join('API', '_KEY')}=changeme${RAND40}\n`,
   'db-password-env.env': `DB_${'PASSWORD'}=${RAND40}\n`,
   'db-password-yaml.yml': `db_${'password'}: ${RAND40}\n`,
+  'Dockerfile': `ENV DB_${'PASSWORD'}=${RAND40}\n`,
+  'docker-run.sh': `docker run -e X_${'PASSWORD'}=${RAND40} app\n`,
+  'app.properties': `${join('pass', 'word')}=${RAND40}\n`,
+  'lower.env': `db_${'password'}=${RAND40}\n`,
+  'midline.sh': `cd app && ${'TOKEN'}=${RAND40} ./deploy\n`,
+  'url-param.go': `const u = "https://example.com/cb?access_token=${RAND40}"\n`,
+  'url-param.txt': `https://example.com/cb?access_token=${RAND40}\n`,
+  'yaml-brace.yml': `api_key: ab{cd}${RAND40}\n`,
+  'yaml-dot.yml': `api_key: ab.cd.${RAND40}\n`,
+  'yaml-paren.yml': `password: ab(cd)${RAND40}\n`,
+  'sample-dash.txt': `DB_${'PASSWORD'}=sample-${RAND40}\n`,
+  'todo-underscore.txt': `DB_${'PASSWORD'}=todo_${RAND40}\n`,
 };
 export const KEYWORD_SECRET_VALUE = RAND40;
 
-/** Values that look close to a rule but must not fail a build. */
+/** Values that look close to a rule but must not fail a build (config/docs/prose). */
 export const BENIGN = [
   'DATABASE_URL=postgres://user:password@localhost:5432/app_dev',
   'DATABASE_URL=postgres://app:app_dev@127.0.0.1:5432/app',
@@ -189,6 +201,8 @@ export const BENIGN = [
   'gh_token_placeholder',
   'INTERNAL_TOKEN=CHANGE_ME_PLEASE',
   'password: ${DB_PASSWORD}',
+  'DB_PASSWORD=$DB_PASSWORD',
+  'api_key: {{ .Values.apiKey }}',
   'apiKey = "YOUR_API_KEY_HERE"',
   'signing-key: replace-with-signing-key',
   'SERVICE_PWD=PLACEHOLDER_VALUE',
@@ -197,6 +211,14 @@ export const BENIGN = [
   'Authorization: Bearer replace-with-api-token',
   'token: string',
   'password: null',
+  'DB_PASSWORD=example-value',
+  'API_KEY=sample_key',
+  'SECRET="placeholder"',
+  'DB_PASSWORD=todo-fill-in',
+];
+
+/** Source-code references and naming constants that must not fail a build. */
+export const BENIGN_CODE = [
   'const token = req.headers.authorization;',
   '  token = getSessionToken();',
   'const auth = { token: req.headers.authorization, ok: true };',
@@ -206,12 +228,12 @@ export const BENIGN = [
   'password: cfg.Password',
   'const secret = mySecret;',
   'const apiKey = getApiKey();',
-  'DB_PASSWORD=example-value',
-  'API_KEY=sample_key',
-  'SECRET="placeholder"',
-  'DB_PASSWORD=todo-fill-in',
   'authToken := os.Getenv("AUTH_TOKEN")',
   'authToken := "CHANGE_ME_PLEASE"',
+  'HeaderInternalToken = "X-Internal-Token"',
+  'EnvInternalCallToken = "INTERNAL_CALL_TOKEN"',
+  'EnvInternalToken = "INTERNAL_TOKEN"',
+  'KindAPIKey = "api_key"',
 ];
 
 /** The POSIX shell under test; the coverage run points this at a kcov wrapper. */

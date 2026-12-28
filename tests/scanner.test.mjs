@@ -3,7 +3,7 @@ import { describe, it, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  BENIGN, KEYWORD_SECRETS, KEYWORD_SECRET_VALUE, SH, SECRETS,
+  BENIGN, BENIGN_CODE, KEYWORD_SECRETS, KEYWORD_SECRET_VALUE, SH, SECRETS,
   gitRepo, posix, powershell, psArgs, repo, run, tmpDir, write,
 } from './helpers.mjs';
 
@@ -40,9 +40,10 @@ for (const [name, scan] of Object.entries(SCANNERS)) {
       assert.deepEqual(leaked.map(([label]) => label), [], 'matched values must be redacted');
     });
 
-    it('passes placeholders, local dev URLs and ordinary prose', (t) => {
+    it('passes placeholders, local dev URLs, ordinary prose and code references', (t) => {
       const dir = tmpDir(t);
       write(dir, 'ok.txt', `${BENIGN.join('\n')}\n`);
+      write(dir, 'ok.go', `${BENIGN_CODE.join('\n')}\n`);
       const { code, out } = scan(dir);
       assert.equal(code, 0, out);
     });

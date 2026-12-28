@@ -71,14 +71,22 @@ private-key BEGIN [A-Z0-9 ]{0,30}PRIVATE KEY
 credential-url (mongodb(\+srv)?|postgres(ql)?|mysql|mariadb|rediss?|amqps?|nats|smtps?|ftps?|https?)(\+[a-z0-9]+)?://[^/@ "'`]*:[^/@ "'`]+@[^/ "'`]+
 unix-home-path /(Users|home)/[A-Za-z0-9._-]+/
 windows-home-path [A-Za-z]:\\{1,2}Users\\{1,2}[A-Za-z0-9._-]+\\
-secret-assignment ^[ ]*(export[ ]+|-[ ]+)?[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN|TOKEN)=["']?[^ "'`,;()]{6,}
 RULES
 
-# Case-insensitive rules; expressions must also be valid .NET regex.
-cat > "$WORK/rules-i" <<'RULES_I'
-secret-assignment (^|[^A-Za-z0-9_])[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN|TOKEN)["']?[ ]*(:=|[:=])[ ]*["'][^ "'`,;()]{6,}["']|^[ ]*(-[ ]+)?["']?[A-Z0-9_-]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN|TOKEN)["']?:[ ]+["']?[^ "'`,;(){}.]{6,}[ ]*(#.*)?$
+# Case-insensitive rules for source-code files (quoted literals, URL query params,
+# Bearer headers); expressions must also be valid .NET regex.
+cat > "$WORK/rules-i-code" <<'RULES_I_CODE'
+secret-assignment-code (^|[^A-Za-z0-9_])[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN|TOKEN)["']?[ ]*(:=|[:=])[ ]*["'][^ "'`,;]{6,}["']
+secret-assignment-url [?&](access_?token|auth_?token|api_?key|token|secret|password|passwd|pwd)=[^ "'`&;,()]{6,}
 bearer-token (^|[^A-Za-z0-9_])Bearer[ ]+[A-Za-z0-9._~+/=-]{20,}
-RULES_I
+RULES_I_CODE
+
+# Case-insensitive rules for config/env/Dockerfile/properties/YAML/shell/Markdown
+# files (unquoted values allowed, including '.', '(', and '{'); must be valid .NET regex.
+cat > "$WORK/rules-i-config" <<'RULES_I_CONFIG'
+secret-assignment-config (^|[^A-Za-z0-9_])[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN|TOKEN)["']?[ ]*(:=|[:=])[ ]*["']?[^ "'`,;]{6,}
+bearer-token (^|[^A-Za-z0-9_])Bearer[ ]+[A-Za-z0-9._~+/=-]{20,}
+RULES_I_CONFIG
 
 # A credential URL is accepted when the password is a placeholder or the host
 # is local or reserved for documentation.
@@ -91,9 +99,15 @@ ALLOWED
 # placeholder or runtime lookup expression (matched case-insensitively).
 cat > "$WORK/allowed-secrets" <<'ALLOWED_SECRETS'
 ((:=|[:=])[ ]*["']?|Bearer[ ]+)(\$|<|\{|%[sd]|replace[-_]|your[-_]|x{3,}|\*+|os\.|process\.env|getenv)
-((:=|[:=])[ ]*["']?|Bearer[ ]+)(change[-_]?me|example|placeholder|redacted|dummy|fake|mock|sample|todo)([-_.:/ ]|["']?$)
-((:=|[:=])[ ]*["']?|Bearer[ ]+)(password|passwd|pwd|secret|token|none|null|true|false|nil|undefined|string)(["']?$|[ ])
+((:=|[:=])[ ]*["']?|Bearer[ ]+)(change[-_]?me|example|placeholder|redacted|dummy|fake|mock|sample|todo)([-_.:/ ](value|val|key|token|here|me|please|fill|in|replace|with|your|example|sample|todo|placeholder|dummy|fake|mock|redacted|only|text|string|name|id|url|uri|host|user|db|api|auth|access|signing|private|webhook|jwt|foo|bar|baz|this|set|update|change|env|config|dev|local|test|to|something|not|real))*["']?$
+((:=|[:=])[ ]*["']?|Bearer[ ]+)(password|passwd|pwd|secret|token|api[-_]?key|secret[-_]?key|private[-_]?key|signing[-_]?key|access[-_]?token|auth[-_]?token|none|null|true|false|nil|undefined|string)(["']?$|[ ])
+((:=|[:=])[ ]*["']?|Bearer[ ]+)x-[a-z]+(-[a-z]+)*-(token|key|secret|password)["']?$
 ALLOWED_SECRETS
+
+# Case-sensitive exceptions for constants that merely name an environment variable.
+cat > "$WORK/allowed-secrets-cs" <<'ALLOWED_SECRETS_CS'
+(^|[^A-Za-z0-9_])(Env|env_)[A-Za-z0-9_]*[ ]*(:=|[:=])[ ]*["'][A-Z][A-Z_]*_(TOKEN|TOKENS|KEY|SECRET|PASSWORD|PASSWD|PWD)["']$
+ALLOWED_SECRETS_CS
 
 # Extra rules from the scanned repository and from the environment.
 if [ -f .sanitize-patterns ]; then
@@ -121,7 +135,8 @@ if grep '^custom ' "$WORK/rules" | sed 's/\\\\//g' | grep -qE '\\[dD]|\[:[a-z]+:
 fi
 
 sed 's/^[^ ]* //' "$WORK/rules" > "$WORK/all"
-sed 's/^[^ ]* //' "$WORK/rules-i" > "$WORK/all-i"
+sed 's/^[^ ]* //' "$WORK/rules-i-code" > "$WORK/all-i-code"
+sed 's/^[^ ]* //' "$WORK/rules-i-config" > "$WORK/all-i-config"
 rc=0
 printf 'probe\n' | grep -E -f "$WORK/all" >/dev/null 2>&1 || rc=$?
 [ "$rc" -le 1 ] || die "invalid regular expression in custom patterns"
@@ -174,28 +189,62 @@ load() {
   fi
 }
 
+is_code_file() {
+  case "$1" in
+    *.go | *.js | *.jsx | *.mjs | *.cjs | *.ts | *.tsx | *.mts | *.cts | \
+    *.py | *.pyi | *.java | *.kt | *.kts | *.scala | *.rs | *.c | *.h | \
+    *.cc | *.cpp | *.hpp | *.cs | *.rb | *.php | *.swift | *.dart | \
+    *.ex | *.exs | *.erl | *.lua | *.r | *.sql | *.vue | *.svelte | *.astro | \
+    *.GO | *.JS | *.JSX | *.MJS | *.CJS | *.TS | *.TSX | *.MTS | *.CTS | \
+    *.PY | *.PYI | *.JAVA | *.KT | *.KTS | *.SCALA | *.RS | *.C | *.H | \
+    *.CC | *.CPP | *.HPP | *.CS | *.RB | *.PHP | *.SWIFT | *.DART | \
+    *.EX | *.EXS | *.ERL | *.LUA | *.R | *.SQL | *.VUE | *.SVELTE | *.ASTRO)
+      return 0 ;;
+  esac
+  return 1
+}
+
 # Matching lines of every file are collected first, so that attributing them to
 # rules costs one grep per rule instead of one per rule per file.
 : > "$WORK/where"
 : > "$WORK/lines"
+: > "$WORK/where-code"
+: > "$WORK/lines-code"
+: > "$WORK/where-config"
+: > "$WORK/lines-config"
 collect() {
-  for mode in cs ci; do
-    rc=0
-    if [ "$mode" = cs ]; then
-      grep -naE -f "$WORK/all" "$WORK/content" > "$WORK/hits" || rc=$?
-    else
-      grep -naEi -f "$WORK/all-i" "$WORK/content" > "$WORK/hits" || rc=$?
-    fi
-    [ "$rc" -le 1 ] || die "grep failed on: $1"
-    while IFS= read -r hit || [ -n "$hit" ]; do
-      text="${hit#*:}"
-      case "$text" in
-        *sanitize:allow*) continue ;;
-      esac
-      printf '%s:%s\n' "$1" "${hit%%:*}" >> "$WORK/where"
-      printf '%s\n' "$text" >> "$WORK/lines"
-    done < "$WORK/hits"
-  done
+  rc=0
+  grep -naE -f "$WORK/all" "$WORK/content" > "$WORK/hits" || rc=$?
+  [ "$rc" -le 1 ] || die "grep failed on: $1"
+  while IFS= read -r hit || [ -n "$hit" ]; do
+    text="${hit#*:}"
+    case "$text" in
+      *sanitize:allow*) continue ;;
+    esac
+    printf '%s:%s\n' "$1" "${hit%%:*}" >> "$WORK/where"
+    printf '%s\n' "$text" >> "$WORK/lines"
+  done < "$WORK/hits"
+
+  if is_code_file "$1"; then
+    ci_pat="$WORK/all-i-code"
+    ci_where="$WORK/where-code"
+    ci_lines="$WORK/lines-code"
+  else
+    ci_pat="$WORK/all-i-config"
+    ci_where="$WORK/where-config"
+    ci_lines="$WORK/lines-config"
+  fi
+  rc=0
+  grep -naEi -f "$ci_pat" "$WORK/content" > "$WORK/hits" || rc=$?
+  [ "$rc" -le 1 ] || die "grep failed on: $1"
+  while IFS= read -r hit || [ -n "$hit" ]; do
+    text="${hit#*:}"
+    case "$text" in
+      *sanitize:allow*) continue ;;
+    esac
+    printf '%s:%s\n' "$1" "${hit%%:*}" >> "$ci_where"
+    printf '%s\n' "$text" >> "$ci_lines"
+  done < "$WORK/hits"
 }
 
 COUNT=0
@@ -233,25 +282,36 @@ if [ "$STAGED" -eq 0 ] && [ "$COUNT" -eq 0 ] &&
 fi
 
 : > "$WORK/findings"
-for mode in cs ci; do
-  if [ "$mode" = cs ]; then rfile="$WORK/rules"; else rfile="$WORK/rules-i"; fi
+for mode in cs ci-code ci-config; do
+  case "$mode" in
+    cs)        rfile="$WORK/rules";          lfile="$WORK/lines";        wfile="$WORK/where" ;;
+    ci-code)   rfile="$WORK/rules-i-code";   lfile="$WORK/lines-code";   wfile="$WORK/where-code" ;;
+    ci-config) rfile="$WORK/rules-i-config"; lfile="$WORK/lines-config"; wfile="$WORK/where-config" ;;
+  esac
+  [ -s "$lfile" ] || continue
   while read -r name regex; do
     rc=0
     if [ "$mode" = cs ]; then
-      grep -naE -e "$regex" "$WORK/lines" > "$WORK/hits" || rc=$?
+      grep -naE -e "$regex" "$lfile" > "$WORK/hits" || rc=$?
     else
-      grep -naEi -e "$regex" "$WORK/lines" > "$WORK/hits" || rc=$?
+      grep -naEi -e "$regex" "$lfile" > "$WORK/hits" || rc=$?
     fi
     [ "$rc" -le 1 ] || die "grep failed for rule: $name"
+    display="$name"
+    case "$name" in
+      secret-assignment-*) display="secret-assignment" ;;
+    esac
     while IFS= read -r hit; do
       if [ "$name" = credential-url ]; then
         printf '%s\n' "${hit#*:}" | grep -aoE -e "$regex" |
           grep -qavE -f "$WORK/allowed-urls" || continue
-      elif [ "$name" = secret-assignment ] || [ "$name" = bearer-token ]; then
-        printf '%s\n' "${hit#*:}" | grep -aoEi -e "$regex" |
-          grep -qaviE -f "$WORK/allowed-secrets" || continue
+      elif [ "$display" = secret-assignment ] || [ "$name" = bearer-token ]; then
+        matches="$(printf '%s\n' "${hit#*:}" | grep -aoEi -e "$regex" || true)"
+        [ -n "$matches" ] || continue
+        printf '%s\n' "$matches" | grep -aviE -f "$WORK/allowed-secrets" |
+          grep -qavE -f "$WORK/allowed-secrets-cs" || continue
       fi
-      printf '[FAIL] %s: %s\n' "$(sed -n "${hit%%:*}p" "$WORK/where")" "$name" >> "$WORK/findings"
+      printf '[FAIL] %s: %s\n' "$(sed -n "${hit%%:*}p" "$wfile")" "$display" >> "$WORK/findings"
     done < "$WORK/hits"
   done < "$rfile"
 done

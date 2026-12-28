@@ -61,14 +61,31 @@ private-key BEGIN [A-Z0-9 ]{0,30}PRIVATE KEY
 credential-url (mongodb(\+srv)?|postgres(ql)?|mysql|mariadb|rediss?|amqps?|nats|smtps?|ftps?|https?)(\+[a-z0-9]+)?://[^/@ "'`]*:[^/@ "'`]+@[^/ "'`]+
 unix-home-path /(Users|home)/[A-Za-z0-9._-]+/
 windows-home-path [A-Za-z]:\\{1,2}Users\\{1,2}[A-Za-z0-9._-]+\\
-secret-assignment ^[ ]*(export[ ]+|-[ ]+)?[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN|TOKEN)=["']?[^ "'`,;()]{6,}
 '@
 
-# Case-insensitive rules, identical to rules-i in sanitize-scan.sh.
-$ruleTableIgnoreCase = @'
-secret-assignment (^|[^A-Za-z0-9_])[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN|TOKEN)["']?[ ]*(:=|[:=])[ ]*["'][^ "'`,;()]{6,}["']|^[ ]*(-[ ]+)?["']?[A-Z0-9_-]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN|TOKEN)["']?:[ ]+["']?[^ "'`,;(){}.]{6,}[ ]*(#.*)?$
+# Case-insensitive rules for source-code files, identical to rules-i-code in sanitize-scan.sh.
+$ruleTableCodeIgnoreCase = @'
+secret-assignment-code (^|[^A-Za-z0-9_])[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN|TOKEN)["']?[ ]*(:=|[:=])[ ]*["'][^ "'`,;]{6,}["']
+secret-assignment-url [?&](access_?token|auth_?token|api_?key|token|secret|password|passwd|pwd)=[^ "'`&;,()]{6,}
 bearer-token (^|[^A-Za-z0-9_])Bearer[ ]+[A-Za-z0-9._~+/=-]{20,}
 '@
+
+# Case-insensitive rules for config/env/Dockerfile/properties/YAML/shell/Markdown
+# files, identical to rules-i-config in sanitize-scan.sh.
+$ruleTableConfigIgnoreCase = @'
+secret-assignment-config (^|[^A-Za-z0-9_])[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN|TOKEN)["']?[ ]*(:=|[:=])[ ]*["']?[^ "'`,;]{6,}
+bearer-token (^|[^A-Za-z0-9_])Bearer[ ]+[A-Za-z0-9._~+/=-]{20,}
+'@
+
+$codeExtensions = [System.Collections.Generic.HashSet[string]]::new(
+    [string[]]@(
+        '.go', '.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.mts', '.cts',
+        '.py', '.pyi', '.java', '.kt', '.kts', '.scala', '.rs', '.c', '.h',
+        '.cc', '.cpp', '.hpp', '.cs', '.rb', '.php', '.swift', '.dart',
+        '.ex', '.exs', '.erl', '.lua', '.r', '.sql', '.vue', '.svelte', '.astro'
+    ),
+    [System.StringComparer]::OrdinalIgnoreCase
+)
 
 $allowedUrls = @(
     ':(\$[^@]*|<[^@]*>|\{[^@]*\}|%s|\*+|x{3,}|X{3,}|password|passwd|pass|pwd|secret|changeme|change-me|example|redacted|PASSWORD)@',
@@ -77,19 +94,29 @@ $allowedUrls = @(
 
 $allowedSecrets = @(
     '((:=|[:=])[ ]*["'']?|Bearer[ ]+)(\$|<|\{|%[sd]|replace[-_]|your[-_]|x{3,}|\*+|os\.|process\.env|getenv)',
-    '((:=|[:=])[ ]*["'']?|Bearer[ ]+)(change[-_]?me|example|placeholder|redacted|dummy|fake|mock|sample|todo)([-_.:/ ]|["'']?$)',
-    '((:=|[:=])[ ]*["'']?|Bearer[ ]+)(password|passwd|pwd|secret|token|none|null|true|false|nil|undefined|string)(["'']?$|[ ])'
+    '((:=|[:=])[ ]*["'']?|Bearer[ ]+)(change[-_]?me|example|placeholder|redacted|dummy|fake|mock|sample|todo)([-_.:/ ](value|val|key|token|here|me|please|fill|in|replace|with|your|example|sample|todo|placeholder|dummy|fake|mock|redacted|only|text|string|name|id|url|uri|host|user|db|api|auth|access|signing|private|webhook|jwt|foo|bar|baz|this|set|update|change|env|config|dev|local|test|to|something|not|real))*["'']?$',
+    '((:=|[:=])[ ]*["'']?|Bearer[ ]+)(password|passwd|pwd|secret|token|api[-_]?key|secret[-_]?key|private[-_]?key|signing[-_]?key|access[-_]?token|auth[-_]?token|none|null|true|false|nil|undefined|string)(["'']?$|[ ])',
+    '((:=|[:=])[ ]*["'']?|Bearer[ ]+)x-[a-z]+(-[a-z]+)*-(token|key|secret|password)["'']?$'
+)
+
+# Case-sensitive exceptions for constants that merely name an environment variable.
+$allowedSecretsCs = @(
+    '(^|[^A-Za-z0-9_])(Env|env_)[A-Za-z0-9_]*[ ]*(:=|[:=])[ ]*["''][A-Z][A-Z_]*_(TOKEN|TOKENS|KEY|SECRET|PASSWORD|PASSWD|PWD)["'']$'
 )
 
 function Get-Rules {
     $rules = New-Object System.Collections.Generic.List[object]
     foreach ($line in ($ruleTable -split "`r?`n")) {
         $name, $pattern = $line -split ' ', 2
-        $rules.Add(@{ Name = $name; Regex = [regex]::new($pattern) })
+        $rules.Add(@{ Name = $name; Scope = "all"; Regex = [regex]::new($pattern) })
     }
-    foreach ($line in ($ruleTableIgnoreCase -split "`r?`n")) {
+    foreach ($line in ($ruleTableCodeIgnoreCase -split "`r?`n")) {
         $name, $pattern = $line -split ' ', 2
-        $rules.Add(@{ Name = $name; Regex = [regex]::new($pattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase) })
+        $rules.Add(@{ Name = $name; Scope = "code"; Regex = [regex]::new($pattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase) })
+    }
+    foreach ($line in ($ruleTableConfigIgnoreCase -split "`r?`n")) {
+        $name, $pattern = $line -split ' ', 2
+        $rules.Add(@{ Name = $name; Scope = "config"; Regex = [regex]::new($pattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase) })
     }
 
     $custom = @()
@@ -110,7 +137,7 @@ function Get-Rules {
         # The pattern may itself be private, so it never appears in the error.
         try { $regex = [regex]::new($pattern) }
         catch { throw "invalid regular expression in custom patterns" }
-        $rules.Add(@{ Name = "custom"; Regex = $regex })
+        $rules.Add(@{ Name = "custom"; Scope = "all"; Regex = $regex })
     }
     return $rules
 }
@@ -198,19 +225,26 @@ function Test-Allowed {
 
 function Find-Matches {
     param([string]$File, [string]$Content, $Rules)
+    $ext = [System.IO.Path]::GetExtension($File)
+    $scope = if ($codeExtensions.Contains($ext)) { "code" } else { "config" }
     $lines = $Content -split "`n"
     for ($i = 0; $i -lt $lines.Count; $i++) {
         $line = $lines[$i].TrimEnd("`r")
         if ($line.Contains("sanitize:allow")) { continue }
         $seen = New-Object 'System.Collections.Generic.HashSet[string]'
         foreach ($rule in $Rules) {
+            if ($rule.Scope -ne "all" -and $rule.Scope -ne $scope) { continue }
             $found = $rule.Regex.Matches($line)
             if ($found.Count -eq 0) { continue }
+            $display = if ($rule.Name.StartsWith("secret-assignment-")) { "secret-assignment" } else { $rule.Name }
             if ($rule.Name -eq "credential-url" -and
                 -not ($found | Where-Object { -not (Test-Allowed $_.Value $allowedUrls) })) { continue }
-            if (($rule.Name -eq "secret-assignment" -or $rule.Name -eq "bearer-token") -and
-                -not ($found | Where-Object { -not (Test-Allowed $_.Value $allowedSecrets -IgnoreCase) })) { continue }
-            if ($seen.Add($rule.Name)) { "[FAIL] ${File}:$($i + 1): $($rule.Name)" }
+            if (($display -eq "secret-assignment" -or $rule.Name -eq "bearer-token") -and
+                -not ($found | Where-Object {
+                        -not (Test-Allowed $_.Value $allowedSecrets -IgnoreCase) -and
+                        -not (Test-Allowed $_.Value $allowedSecretsCs)
+                    })) { continue }
+            if ($seen.Add($display)) { "[FAIL] ${File}:$($i + 1): $display" }
         }
     }
 }
