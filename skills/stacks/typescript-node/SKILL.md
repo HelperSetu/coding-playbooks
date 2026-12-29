@@ -59,4 +59,4 @@ contracts, authentication guards, or Prisma/SQL persistence layers.
 - [ ] Unit and integration tests pass (`npm test`).
 - [ ] Pending DB migrations apply cleanly on a fresh database.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

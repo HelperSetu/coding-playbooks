@@ -12,25 +12,71 @@ on:
         type: string
         default: ""
       ref:
-        description: Git ref of HelperSetu/coding-playbooks to fetch the scanner from when invoked remotely
+        description: >-
+          Override the commit of HelperSetu/coding-playbooks the scanner is taken
+          from. Leave empty to use the same commit as this workflow.
         required: false
         type: string
-        default: "main"
+        default: ""
+      gitleaks:
+        description: Also scan the checkout with gitleaks
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
 
 jobs:
   sanitize-scan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Checkout caller repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Fail closed: an empty ref would silently mean "default branch".
+      - name: Require a scanner version
+        env:
+          SCANNER_REF: ${{ inputs.ref || job.workflow_sha }}
+        run: |
+          if [ -z "$SCANNER_REF" ]; then
+            echo "::error::job.workflow_sha is unavailable here; pass the 'ref' input." >&2
+            exit 1
+          fi
+
+      # The scanner code is never taken from the repository being scanned. Its
+      # ignore list, custom patterns, allow markers and gitleaks config are, so
+      # changes to those need review like any other change to a gate.
+      - name: Fetch the scanner that ships with this workflow
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository || 'HelperSetu/coding-playbooks' }}
+          ref: ${{ inputs.ref || job.workflow_sha }}
+          path: .playbooks-scanner
+          sparse-checkout: scripts
+          persist-credentials: false
 
       - name: Run sanitization scanner
         env:
           SANITIZE_EXTRA_PATTERNS: ${{ inputs.extra-forbidden-patterns }}
-          PLAYBOOKS_REF: ${{ inputs.ref }}
         run: |
-          if [ -f "./scripts/sanitize-scan.sh" ]; then
-            sh ./scripts/sanitize-scan.sh .
-          else
-            curl -fsSL "https://raw.githubusercontent.com/HelperSetu/coding-playbooks/${PLAYBOOKS_REF}/scripts/sanitize-scan.sh" | sh
-          fi
+          mv .playbooks-scanner "$RUNNER_TEMP/playbooks-scanner"
+          sh "$RUNNER_TEMP/playbooks-scanner/scripts/sanitize-scan.sh" .
+
+      - name: Scan with gitleaks
+        env:
+          # "null" on push and pull_request, "true" or "false" when called.
+          RUN_GITLEAKS: ${{ toJSON(inputs.gitleaks) }}
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          [ "$RUN_GITLEAKS" != false ] || exit 0
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check
+          tar -xzf "$archive" gitleaks
+          ./gitleaks dir "$GITHUB_WORKSPACE" --redact --no-banner

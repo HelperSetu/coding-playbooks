@@ -1,88 +1,50 @@
 /**
  * PreToolUse Lifecycle Hook: Cross-Platform Destructive Command Guard
- * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+ * Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
+ *
+ * Usage: node pre-tool-safety.js [--format=antigravity|claude-code|codex|cursor|gemini]
+ *
+ * A safety net that catches common mistakes — not a sandbox, and it will not
+ * stop a determined agent (a command built from variables, hidden in a script,
+ * or decoded at run time will get through).
  */
 'use strict';
 
 const fs = require('node:fs');
+const { evaluate } = require('./guard/evaluate.js');
+const { ADAPTERS, readCommand } = require('./guard/adapters.js');
 
-function readStdin() {
+/** Returns why the call needs confirmation, or null. Anything unclear asks. */
+function reasonFor(input) {
   try {
-    return fs.readFileSync(0, 'utf8');
+    const request = readCommand(JSON.parse(input));
+    if (request.unreadable) return 'The hook payload did not contain a readable command.';
+    return evaluate(request.command);
   } catch {
-    return '';
+    return 'The safety hook could not inspect this command.';
   }
-}
-
-function extractCommand(payload) {
-  return (
-    payload?.toolCall?.args?.CommandLine ||
-    payload?.toolCall?.arguments ||
-    payload?.tool_input?.command ||
-    ''
-  );
 }
 
 function run() {
-  const input = readStdin();
-  if (!input) {
-    process.stdout.write('{"decision":"allow"}\n');
+  const flag = process.argv.find((arg) => arg.startsWith('--format='));
+  const format = flag ? flag.slice('--format='.length) : 'antigravity';
+  if (!Object.hasOwn(ADAPTERS, format)) {
+    process.stderr.write(`Safety Gate: unknown --format "${format}".\n`);
+    process.exitCode = 2; // blocks in agents that honour exit codes
     return;
   }
 
-  let payload;
+  let input = '';
   try {
-    payload = JSON.parse(input);
+    input = fs.readFileSync(0, 'utf8');
   } catch {
-    process.stdout.write('{"decision":"allow"}\n');
-    return;
+    // An unreadable stdin is handled like any other unreadable payload.
   }
 
-  const command = String(extractCommand(payload));
-  const hazardousPatterns = [
-    {
-      regex: /git\s+push\s+.*(--force|-f\b)/i,
-      reason: 'Forced git push can overwrite remote branch history.',
-    },
-    {
-      regex: /git\s+reset\s+--hard/i,
-      reason: 'Hard git reset permanently discards uncommitted local changes.',
-    },
-    {
-      regex: /git\s+clean\s+-[a-zA-Z]*f/i,
-      reason: 'Forced git clean permanently deletes untracked files.',
-    },
-    {
-      regex: /rm\s+-rf\s+([/\\]|\*|\.)(\s|"|$)/i,
-      reason: 'Recursive deletion targeting root, wildcard, or current directory.',
-    },
-    {
-      regex: /Remove-Item\s+.*-Recurse\s+.*-Force\s+[A-Za-z]:\\/i,
-      reason: 'Forced recursive PowerShell deletion targeting a drive path.',
-    },
-    {
-      regex: /DROP\s+(DATABASE|SCHEMA|TABLE)\b/i,
-      reason: 'Destructive SQL DROP statement detected.',
-    },
-    {
-      regex: /prisma\s+migrate\s+reset/i,
-      reason: 'Prisma migrate reset drops and recreates the database.',
-    },
-  ];
-
-  for (const { regex, reason } of hazardousPatterns) {
-    if (regex.test(command)) {
-      process.stdout.write(
-        `${JSON.stringify({
-          decision: 'force_ask',
-          reason: `Safety Gate: ${reason}`,
-        })}\n`,
-      );
-      return;
-    }
-  }
-
-  process.stdout.write('{"decision":"allow"}\n');
+  const reason = reasonFor(input);
+  const adapter = ADAPTERS[format];
+  const result = reason ? adapter.ask(`Safety Gate: ${reason}`) : adapter.allow;
+  if (result) process.stdout.write(`${JSON.stringify(result)}\n`);
 }
 
 run();

@@ -1,0 +1,6 @@
+paths:
+  .github/workflows/sanitize.yml:
+    ignore:
+      # Documented job context properties that actionlint 1.7.12 does not know.
+      # https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#job-context
+      - property "workflow_(sha|repository)" is not defined

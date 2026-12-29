@@ -31,4 +31,4 @@ Group findings by severity:
 
 Never invent file paths, line numbers, or test results you did not directly observe.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "run_shell_command",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "safety-guard",
+            "command": "node .gemini/hooks/playbooks/pre-tool-safety.js --format=gemini",
+            "timeout": 10000
+          }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "matcher": "write_file|replace",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "format",
+            "command": "node .gemini/hooks/playbooks/post-tool-format.js",
+            "timeout": 20000
+          }
+        ]
+      }
+    ]
+  }
+}

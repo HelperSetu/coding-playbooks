@@ -21,4 +21,4 @@ unless a more specific local project rule overrides them.
 6. **Respect Licenses**: Never copy unlicensed or proprietary code into a repository.
    Attribute adapted open-source code according to its license.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

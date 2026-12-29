@@ -14,4 +14,4 @@ automation scripts:
 - **Clean Logging**: Redact tokens, authorization headers, passwords, and PII
   before writing logs or telemetry.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

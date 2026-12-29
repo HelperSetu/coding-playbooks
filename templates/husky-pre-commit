@@ -1,25 +1,25 @@
 #!/usr/bin/env sh
-# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
 # Portable Husky pre-commit baseline: branch check, secret scan, and staged lint/format.
+# Installed with scripts/sanitize-scan.sh and scripts/check-branch-name.mjs.
 
 set -eu
 
-# 1. Branch name validation (optional: point to your local script or validate-branch-name)
-if [ -f "./scripts/check-branch-name.mjs" ]; then
+# 1. Branch name validation
+if [ -f ./scripts/check-branch-name.mjs ]; then
   node ./scripts/check-branch-name.mjs
 fi
 
-# 2. Secret scan on staged files
-STAGED_FILES="$(git diff --name-only --cached --diff-filter=ACM)"
-if [ -n "$STAGED_FILES" ]; then
-  if command -v npx >/dev/null 2>&1 && [ -f ".secretlintrc.json" ]; then
-    printf '%s\n' "$STAGED_FILES" | xargs npx --no-install secretlint --maskSecrets --secretlintignore .gitignore
-  elif [ -f "./scripts/sanitize-scan.sh" ]; then
-    sh ./scripts/sanitize-scan.sh .
-  fi
+# 2. Secret scan of exactly what is staged
+sh ./scripts/sanitize-scan.sh --staged .
+
+# 3. secretlint as a second layer, when the project has configured it
+if [ -f .secretlintrc.json ]; then
+  git diff --cached -z --name-only --diff-filter=d |
+    xargs -0 npx --no-install secretlint --maskSecrets
 fi
 
-# 3. Staged lint/format (optional if lint-staged is configured)
-if [ -f "package.json" ] && grep -q '"lint-staged"' package.json 2>/dev/null; then
+# 4. Staged lint/format, when lint-staged is configured
+if [ -f package.json ] && grep -q '"lint-staged"' package.json; then
   npx --no-install lint-staged
 fi

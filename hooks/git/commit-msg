@@ -1,11 +1,11 @@
 #!/usr/bin/env sh
 # Git commit-msg hook: enforces concise, non-empty commit subject lines.
-# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
 
 set -eu
 
 MSG_FILE="${1:?commit message file path required}"
-SUBJECT="$(grep -v '^[[:space:]]*#' "$MSG_FILE" | head -n 1 | tr -d '\r')"
+SUBJECT="$(tr -d '\r' < "$MSG_FILE" | grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' | head -n 1 || true)"
 
 case "$SUBJECT" in
   Merge\ *|Revert\ *|fixup!\ *|squash!\ *)

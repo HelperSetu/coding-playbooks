@@ -1,14 +1,25 @@
 #!/usr/bin/env sh
-# Portable PreToolUse guard reading JSON on stdin and returning JSON decision on stdout.
-# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0) — Star if useful.
+# PreToolUse guard launcher for shells. The rules live in pre-tool-safety.js so
+# that there is one implementation; this needs Node.js on PATH.
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
+# Usage: pre-tool-guard.sh [--format=<agent>]   (payload on stdin)
 
 set -eu
 
-PAYLOAD="$(cat)"
+NODE="${PLAYBOOKS_NODE:-node}"
+SCRIPT="$(dirname "$0")/pre-tool-safety.js"
 
-if printf '%s' "$PAYLOAD" | grep -Eiq '(git[[:space:]]+push[[:space:]]+.*(--force|-f([[:space:]]|"|$))|git[[:space:]]+reset[[:space:]]+--hard|git[[:space:]]+clean[[:space:]]+-[a-zA-Z]*f|rm[[:space:]]+-rf[[:space:]]+([/\\]|\*|\.)([[:space:]]|"|$)|Remove-Item[[:space:]]+.*-Recurse[[:space:]]+.*-Force[[:space:]]+[A-Za-z]:\\|DROP[[:space:]]+(DATABASE|SCHEMA|TABLE)\b|prisma[[:space:]]+migrate[[:space:]]+reset)'; then
-  printf '{"decision":"force_ask","reason":"Safety Gate: potentially destructive command detected."}\n'
-  exit 0
+if command -v "$NODE" >/dev/null 2>&1 && [ -f "$SCRIPT" ]; then
+  exec "$NODE" "$SCRIPT" "$@"
 fi
 
-printf '{"decision":"allow"}\n'
+# Fail closed: without the rules nothing can be judged safe.
+case "${1:-}" in
+  "" | --format=antigravity)
+    printf '{"decision":"force_ask","reason":"Safety Gate: node or pre-tool-safety.js is missing."}\n'
+    ;;
+  *)
+    printf 'Safety Gate: node or pre-tool-safety.js is missing.\n' >&2
+    exit 2
+    ;;
+esac

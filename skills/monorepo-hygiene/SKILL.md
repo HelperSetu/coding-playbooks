@@ -52,4 +52,4 @@ dependents):
 - [ ] Workspace boundaries remain acyclic with no ghost dependencies.
 - [ ] Lockfiles were updated only via package-manager tooling.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

@@ -18,7 +18,8 @@ to execute immediately).
 ## Phase 1: Full Dependency Inventory
 
 1. **Discover all manifests, lockfiles, and infra pins** (skipping
-   `node_modules`, `.venv`, `venv`, `dist`, `build`, `.git`, caches):
+   `node_modules`, `.venv`, `venv`, `dist`, `build`, `.git`, caches inside the
+   repository root):
    - JavaScript / TypeScript: `package.json`, `package-lock.json`,
      `pnpm-lock.yaml`, `yarn.lock`, `bun.lock*`, `.nvmrc`, `.node-version`
    - Python: `pyproject.toml`, `uv.lock`, `poetry.lock`, `requirements*.txt`,
@@ -38,13 +39,18 @@ to execute immediately).
      managers (`mise.toml`), and `engines` / `requires-python`.
    - Missing or ad-hoc monorepo orchestration (plain scripts vs. workspace
      managers / task runners).
-3. **Run the bundled audit script** for npm and Python projects:
+3. **Run the bundled audit script** for npm and Python projects (requires
+   **Python 3.11+** and the sibling `dep_collect.py` and `dep_registry.py`
+   modules in `<skill-dir>/scripts/`):
    ```bash
    python "<skill-dir>/scripts/audit_dependencies.py" --root . --out ./dep-audit.json
    ```
    (On Windows without global `python`, use `.\.venv\Scripts\python.exe` or
-   `uv run python`.) Review its summary and delete the temporary JSON output
-   when finished or store it in scratch space outside the repo.
+   `uv run python`.) Skip-directory filtering applies only relative to `--root`,
+   so checkouts under folders named `build` or `dist` still work. Non-registry
+   npm specs containing `:` (`workspace:`, `file:`, `git+https:`, `npm:`, URLs)
+   are skipped. Review the summary and delete the temporary JSON output when
+   finished or store it in scratch space outside the repo.
 
 ## Phase 2: Query Official Registries for Upgrades
 
@@ -53,13 +59,20 @@ Always query **official sources only** — never rely on memory or third-party b
 - **npm**: `https://registry.npmjs.org/<pkg>` (`dist-tags.latest`, `versions`,
   `deprecated`, `engines`, `peerDependencies`, publish timestamp).
 - **PyPI**: `https://pypi.org/pypi/<pkg>/json` (latest non-yanked,
-  non-prerelease version, `requires_python`, `provides_extra`, `requires_dist`).
+  non-prerelease version — post-releases such as `1.0.post1` are treated as
+  final releases — `requires_python`, `provides_extra`, `requires_dist`).
 - **Other ecosystems**: `cargo outdated`, `go list -m -u all`, official GitHub
   Releases API, Docker Hub / official registry tags.
 - **Verify every existing manifest version floor exists** on the registry (the
-  bundled script checks this automatically). Flag nonexistent pins (e.g.,
+  bundled script checks this automatically, including partial floors such as
+  `^1.2`). Environment markers (`; ...`) and upper-bound/excluding operators
+  (`<`, `<=`, `!=`) are not treated as floors. Flag nonexistent pins (e.g.,
   `~6.0.4` when only `6.0.3` exists), yanked releases, or removed extras (e.g.,
   `pkg[old-extra]` where the upstream dropped the extra).
+- **Check failed lookups explicitly**: The audit script exits `0` when it ran,
+  and records any failed npm/PyPI registry lookup under `ANOMALIES` as
+  `Lookup failed:` (`status: "error:..."` in JSON). Never treat a failed lookup
+  as clean or up-to-date.
 - **Classify every dependency**: `up-to-date`, `patch`, `minor`, `major`,
   `deprecated`, `unpinned`, or `missing/nonexistent`. Record both *vs. manifest*
   and *vs. lockfile/installed*.
@@ -177,4 +190,4 @@ When the user approves the plan:
 6. Finish with a summary of upgraded versions, held/dropped packages, code
    adaptations made, and verification results.
 
-> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks) · Star on GitHub if helpful.
+> Source & updates: [HelperSetu/coding-playbooks](https://github.com/HelperSetu/coding-playbooks)

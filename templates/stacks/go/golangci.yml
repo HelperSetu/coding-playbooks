@@ -1,0 +1,110 @@
+# Source: https://github.com/HelperSetu/coding-playbooks (Apache-2.0)
+# Drop-in golangci-lint v2 configuration (install as .golangci.yml).
+# Schema reference: golangci-lint v2.16.0.
+
+version: "2"
+
+run:
+  timeout: 5m
+  relative-path-mode: gomod
+  modules-download-mode: readonly
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  # settings:
+  #   goimports:
+  #     local-prefixes:
+  #       - example.com/your-module
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - contextcheck
+    - copyloopvar
+    - durationcheck
+    - errname
+    - errorlint
+    - exhaustive
+    - fatcontext
+    - gocritic
+    - gosec
+    - intrange
+    - loggercheck
+    - misspell
+    - modernize
+    - nilerr
+    - noctx
+    - nolintlint
+    - predeclared
+    - revive
+    - rowserrcheck
+    - sloglint
+    - sqlclosecheck
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - usetesting
+
+  settings:
+    errcheck:
+      check-type-assertions: true
+
+    exhaustive:
+      default-signifies-exhaustive: true
+
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment
+        - shadow
+
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+      allow-unused: false
+
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: empty-block
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: exported
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: range
+        - name: receiver-naming
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: unreachable-code
+        - name: var-naming
+
+    sloglint:
+      no-mixed-args: true
+      context: scope
+
+  exclusions:
+    generated: lax
+    presets:
+      - common-false-positives
+      - std-error-handling
+    rules:
+      # Tests build synthetic fixtures, HTTP requests, and local stubs.
+      - path: _test\.go
+        linters:
+          - gosec
+          - noctx
+          - unparam
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
