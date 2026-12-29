@@ -215,6 +215,12 @@ export const BENIGN = [
   'API_KEY=sample_key',
   'SECRET="placeholder"',
   'DB_PASSWORD=todo-fill-in',
+  'DB_PASSWORD=changeme_in_production',
+  'DB_PASSWORD=example_password',
+  'API_KEY=dummy-secret',
+  'DB_PASSWORD=CHANGE_ME_PASSWORD',
+  'db_password = var.db_password',
+  'token: opaque',
 ];
 
 /** Source-code references and naming constants that must not fail a build. */

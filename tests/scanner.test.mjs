@@ -96,12 +96,16 @@ for (const [name, scan] of Object.entries(SCANNERS)) {
     it('detects case-insensitive keywords, TOKEN, pk_live_, signing-key/PWD, and Bearer headers', (t) => {
       const dir = tmpDir(t);
       for (const [file, content] of Object.entries(KEYWORD_SECRETS)) write(dir, file, content);
+      write(dir, 'multiline.py', `env = """\nDB_${'PASSWORD'}=${KEYWORD_SECRET_VALUE}\n"""\n`);
+      write(dir, 'multiline.js', `const env = \`\nDB_${'PASSWORD'}=${KEYWORD_SECRET_VALUE}\n\`;\n`);
       const { code, out } = scan(dir);
       assert.equal(code, 1, out);
       for (const file of Object.keys(KEYWORD_SECRETS)) {
         assert.match(out, new RegExp(`${file}:1:`), `missed ${file}: ${out}`);
       }
       assert.match(out, /signing-and-pwd\.txt:2: secret-assignment/);
+      assert.match(out, /multiline\.py:2: secret-assignment/);
+      assert.match(out, /multiline\.js:2: secret-assignment/);
       assert.doesNotMatch(out, new RegExp(KEYWORD_SECRET_VALUE));
     });
 

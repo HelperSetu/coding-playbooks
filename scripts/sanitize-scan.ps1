@@ -61,6 +61,7 @@ private-key BEGIN [A-Z0-9 ]{0,30}PRIVATE KEY
 credential-url (mongodb(\+srv)?|postgres(ql)?|mysql|mariadb|rediss?|amqps?|nats|smtps?|ftps?|https?)(\+[a-z0-9]+)?://[^/@ "'`]*:[^/@ "'`]+@[^/ "'`]+
 unix-home-path /(Users|home)/[A-Za-z0-9._-]+/
 windows-home-path [A-Za-z]:\\{1,2}Users\\{1,2}[A-Za-z0-9._-]+\\
+secret-assignment-env ^[ ]*(export[ ]+|-[ ]+)?[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|SECRET_?KEY|API_?KEY|PRIVATE_?KEY|SIGNING[-_]?KEY|ACCESS_?TOKEN|AUTH_?TOKEN|TOKEN)=["']?[^ "'`,;]{6,}
 '@
 
 # Case-insensitive rules for source-code files, identical to rules-i-code in sanitize-scan.sh.
@@ -93,9 +94,9 @@ $allowedUrls = @(
 )
 
 $allowedSecrets = @(
-    '((:=|[:=])[ ]*["'']?|Bearer[ ]+)(\$|<|\{|%[sd]|replace[-_]|your[-_]|x{3,}|\*+|os\.|process\.env|getenv)',
-    '((:=|[:=])[ ]*["'']?|Bearer[ ]+)(change[-_]?me|example|placeholder|redacted|dummy|fake|mock|sample|todo)([-_.:/ ](value|val|key|token|here|me|please|fill|in|replace|with|your|example|sample|todo|placeholder|dummy|fake|mock|redacted|only|text|string|name|id|url|uri|host|user|db|api|auth|access|signing|private|webhook|jwt|foo|bar|baz|this|set|update|change|env|config|dev|local|test|to|something|not|real))*["'']?$',
-    '((:=|[:=])[ ]*["'']?|Bearer[ ]+)(password|passwd|pwd|secret|token|api[-_]?key|secret[-_]?key|private[-_]?key|signing[-_]?key|access[-_]?token|auth[-_]?token|none|null|true|false|nil|undefined|string)(["'']?$|[ ])',
+    '((:=|[:=])[ ]*["'']?|Bearer[ ]+)(\$|<|\{|%[sd]|replace[-_]|your[-_]|x{3,}|\*+|os\.|process\.env|getenv|var\.[a-z_][a-z0-9_.]*["'']?$)',
+    '((:=|[:=])[ ]*["'']?|Bearer[ ]+)(change[-_]?me|example|placeholder|redacted|dummy|fake|mock|sample|todo)([-_.:/ ](value|val|key|token|secret|pass|password|passwd|pwd|here|me|please|fill|in|replace|with|your|example|sample|todo|placeholder|dummy|fake|mock|redacted|only|text|string|name|id|url|uri|host|user|db|api|auth|access|signing|private|webhook|jwt|foo|bar|baz|this|set|update|change|env|config|dev|local|test|prod|staging|production|to|something|not|real))*["'']?$',
+    '((:=|[:=])[ ]*["'']?|Bearer[ ]+)(password|passwd|pwd|secret|token|api[-_]?key|secret[-_]?key|private[-_]?key|signing[-_]?key|access[-_]?token|auth[-_]?token|none|null|true|false|nil|undefined|string|opaque)(["'']?$|[ ])',
     '((:=|[:=])[ ]*["'']?|Bearer[ ]+)x-[a-z]+(-[a-z]+)*-(token|key|secret|password)["'']?$'
 )
 
