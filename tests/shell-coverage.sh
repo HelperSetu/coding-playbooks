@@ -22,7 +22,7 @@ chmod +x "$OUT/sh"
 
 cd "$ROOT"
 PLAYBOOKS_TEST_SH="$OUT/sh" node --test --test-concurrency=4 \
-  tests/scanner.test.mjs tests/install.test.mjs tests/guard-adapters.test.mjs tests/branch-name.test.mjs \
+  tests/scanner.test.mjs tests/scanner-exceptions.test.mjs tests/install.test.mjs tests/guard-adapters.test.mjs tests/branch-name.test.mjs \
   tests/git-hooks.test.mjs
 
 kcov --merge "$OUT/merged" "$OUT"/runs/* >/dev/null

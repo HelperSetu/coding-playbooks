@@ -3,24 +3,10 @@ import { describe, it, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  BENIGN, BENIGN_CODE, KEYWORD_SECRETS, KEYWORD_SECRET_VALUE, SH, SECRETS,
-  gitRepo, posix, powershell, psArgs, repo, run, tmpDir, write,
+  BENIGN, BENIGN_CODE, KEYWORD_SECRETS, KEYWORD_SECRET_VALUE, SECRETS,
+  gitRepo, powershell, tmpDir, write,
 } from './helpers.mjs';
-
-const SCANNERS = {
-  sh: (dir, env, { staged, cwd } = {}) =>
-    run(SH, [posix(repo('scripts/sanitize-scan.sh')), ...(staged ? ['--staged'] : []), posix(dir)], {
-      env: { ...process.env, ...env },
-      cwd,
-    }),
-};
-if (powershell) {
-  SCANNERS.ps1 = (dir, env, { staged, cwd } = {}) =>
-    run(powershell, psArgs(repo('scripts/sanitize-scan.ps1'), dir, ...(staged ? ['-Staged'] : [])), {
-      env: { ...process.env, ...env },
-      cwd,
-    });
-}
+import { SCANNERS } from './scanners.mjs';
 
 test('a PowerShell interpreter is available wherever CI requires parity', () => {
   if (process.env.REQUIRE_PWSH) assert.ok(powershell, 'pwsh not found but REQUIRE_PWSH is set');

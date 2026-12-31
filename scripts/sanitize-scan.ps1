@@ -102,7 +102,19 @@ $allowedSecrets = @(
 
 # Case-sensitive exceptions for constants that merely name an environment variable.
 $allowedSecretsCs = @(
-    '(^|[^A-Za-z0-9_])(Env|env_)[A-Za-z0-9_]*[ ]*(:=|[:=])[ ]*["''][A-Z][A-Z_]*_(TOKEN|TOKENS|KEY|SECRET|PASSWORD|PASSWD|PWD)["'']$'
+    '(^|[^A-Za-z0-9_])(Env|env_)[A-Za-z0-9_]*[ ]*(:=|[:=])[ ]*["''][A-Z][A-Z_]*_(TOKEN|TOKENS|KEY|SECRET|PASSWORD|PASSWD|PWD)["'']$',
+    '(^|[^A-Za-z0-9_])(OLD)?PWD=["'']?/(bin|boot|dev|etc|home|mnt|opt|proc|root|run|srv|sys|tmp|usr|var|app|apps|workspace|workspaces|builds|github|data|code|projects|Users|Volumes|[a-z])(/[A-Za-z0-9._-]+)+/?["'']?$'
+)
+
+# In source code only, a line that is just NAME=<lookup> (as a keyword argument
+# is) passes a variable on rather than holding a secret. Each form must itself
+# name a secret, and a bare name also needs a following comma or bracket. Matched
+# case-sensitively: an identifier is all one case, a password often is not.
+$codeLookups = @(
+    '^[ ]*[A-Z0-9_]+=(([a-z_][a-z0-9_]*|[A-Z_][A-Z0-9_]*)\.)+([a-z0-9_]*(password|passwd|pwd|secret|token|key)[a-z0-9_]*|[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|TOKEN|KEY)[A-Z0-9_]*)(\(\))?[ ]*[\]),;}]*[ ]*((#|//).*)?$',
+    '^[ ]*[A-Z0-9_]+=([a-z0-9_]*(password|passwd|pwd|secret|token|key)[a-z0-9_]*|[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|TOKEN|KEY)[A-Z0-9_]*)\(\)[ ]*[\]),;}]*[ ]*((#|//).*)?$',
+    '^[ ]*[A-Z0-9_]+=(([a-z_][a-z0-9_]*|[A-Z_][A-Z0-9_]*)\.)*([a-z_][a-z0-9_]*|[A-Z_][A-Z0-9_]*)(\[|\.get\()["'']([a-z0-9_-]*(password|passwd|pwd|secret|token|key)[a-z0-9_-]*|[A-Z0-9_-]*(PASSWORD|PASSWD|PWD|SECRET|TOKEN|KEY)[A-Z0-9_-]*)["''](\]|\))[ ]*[\]),;}]*[ ]*((#|//).*)?$',
+    '^[ ]*[A-Z0-9_]+=(([a-z]+_)+[a-z]*(password|passwd|pwd|secret|token|key)[a-z]*(_[a-z]+)*|[a-z]*(password|passwd|pwd|secret|token|key)[a-z]*(_[a-z]+)+|([A-Z]+_)+[A-Z]*(PASSWORD|PASSWD|PWD|SECRET|TOKEN|KEY)[A-Z]*(_[A-Z]+)*|[A-Z]*(PASSWORD|PASSWD|PWD|SECRET|TOKEN|KEY)[A-Z]*(_[A-Z]+)+)[ ]*[\]),;}]+[ ]*((#|//).*)?$'
 )
 
 function Get-Rules {
@@ -238,6 +250,8 @@ function Find-Matches {
             $found = $rule.Regex.Matches($line)
             if ($found.Count -eq 0) { continue }
             $display = if ($rule.Name.StartsWith("secret-assignment-")) { "secret-assignment" } else { $rule.Name }
+            if ($rule.Name -eq "secret-assignment-env" -and $scope -eq "code" -and
+                (Test-Allowed $line $codeLookups)) { continue }
             if ($rule.Name -eq "credential-url" -and
                 -not ($found | Where-Object { -not (Test-Allowed $_.Value $allowedUrls) })) { continue }
             if (($display -eq "secret-assignment" -or $rule.Name -eq "bearer-token") -and

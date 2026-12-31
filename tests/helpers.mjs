@@ -242,5 +242,28 @@ export const BENIGN_CODE = [
   'KindAPIKey = "api_key"',
 ];
 
+/** Shell working-directory variables, which end in PWD without being passwords. */
+export const SHELL_DIRECTORY_VARS = [
+  'OLDPWD=/srv/app/releases',
+  'export OLDPWD=/srv/app/releases/',
+  `OLD${'PWD'}="/var/lib/app-1.2/current"`,
+  '  PWD=/usr/src/app',
+  'cd /tmp && OLDPWD=/srv/app ./run.sh',
+];
+
+/** Keyword arguments that pass a looked-up value on, one per source line. */
+export const CODE_LOOKUPS = [
+  '    API_KEY=settings.api_key,',
+  '    API_KEY=self.config.API_KEY',
+  '    TOKEN=response.access_token;',
+  '    SECRET_KEY=secret_key)',
+  '    API_KEY=openai_api_key,',
+  '    PASSWORD=db_password,  # injected by the caller',
+  '    TOKEN=get_token(),',
+  '    API_KEY=settings.get_api_key())',
+  '    API_KEY=settings["api_key"],',
+  "    API_KEY=config.get('OPENAI_API_KEY'),",
+];
+
 /** The POSIX shell under test; the coverage run points this at a kcov wrapper. */
 export const SH = process.env.PLAYBOOKS_TEST_SH || 'sh';

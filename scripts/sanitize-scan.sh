@@ -108,7 +108,19 @@ ALLOWED_SECRETS
 # Case-sensitive exceptions for constants that merely name an environment variable.
 cat > "$WORK/allowed-secrets-cs" <<'ALLOWED_SECRETS_CS'
 (^|[^A-Za-z0-9_])(Env|env_)[A-Za-z0-9_]*[ ]*(:=|[:=])[ ]*["'][A-Z][A-Z_]*_(TOKEN|TOKENS|KEY|SECRET|PASSWORD|PASSWD|PWD)["']$
+(^|[^A-Za-z0-9_])(OLD)?PWD=["']?/(bin|boot|dev|etc|home|mnt|opt|proc|root|run|srv|sys|tmp|usr|var|app|apps|workspace|workspaces|builds|github|data|code|projects|Users|Volumes|[a-z])(/[A-Za-z0-9._-]+)+/?["']?$
 ALLOWED_SECRETS_CS
+
+# In source code only, a line that is just NAME=<lookup> (as a keyword argument
+# is) passes a variable on rather than holding a secret. Each form must itself
+# name a secret, and a bare name also needs a following comma or bracket. Matched
+# case-sensitively: an identifier is all one case, a password often is not.
+cat > "$WORK/code-lookups" <<'CODE_LOOKUPS'
+^[ ]*[A-Z0-9_]+=(([a-z_][a-z0-9_]*|[A-Z_][A-Z0-9_]*)\.)+([a-z0-9_]*(password|passwd|pwd|secret|token|key)[a-z0-9_]*|[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|TOKEN|KEY)[A-Z0-9_]*)(\(\))?[ ]*[]),;}]*[ ]*((#|//).*)?$
+^[ ]*[A-Z0-9_]+=([a-z0-9_]*(password|passwd|pwd|secret|token|key)[a-z0-9_]*|[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|TOKEN|KEY)[A-Z0-9_]*)\(\)[ ]*[]),;}]*[ ]*((#|//).*)?$
+^[ ]*[A-Z0-9_]+=(([a-z_][a-z0-9_]*|[A-Z_][A-Z0-9_]*)\.)*([a-z_][a-z0-9_]*|[A-Z_][A-Z0-9_]*)(\[|\.get\()["']([a-z0-9_-]*(password|passwd|pwd|secret|token|key)[a-z0-9_-]*|[A-Z0-9_-]*(PASSWORD|PASSWD|PWD|SECRET|TOKEN|KEY)[A-Z0-9_-]*)["'](\]|\))[ ]*[]),;}]*[ ]*((#|//).*)?$
+^[ ]*[A-Z0-9_]+=(([a-z]+_)+[a-z]*(password|passwd|pwd|secret|token|key)[a-z]*(_[a-z]+)*|[a-z]*(password|passwd|pwd|secret|token|key)[a-z]*(_[a-z]+)+|([A-Z]+_)+[A-Z]*(PASSWORD|PASSWD|PWD|SECRET|TOKEN|KEY)[A-Z]*(_[A-Z]+)*|[A-Z]*(PASSWORD|PASSWD|PWD|SECRET|TOKEN|KEY)[A-Z]*(_[A-Z]+)+)[ ]*[]),;}]+[ ]*((#|//).*)?$
+CODE_LOOKUPS
 
 # Extra rules from the scanned repository and from the environment.
 if [ -f .sanitize-patterns ]; then
@@ -303,16 +315,23 @@ for mode in cs ci-code ci-config; do
       secret-assignment-*) display="secret-assignment" ;;
     esac
     while IFS= read -r hit; do
+      # The CR of a CRLF file would defeat the end anchors of the exceptions.
+      text="${hit#*:}"
+      text="${text%"$CR"}"
+      where="$(sed -n "${hit%%:*}p" "$wfile")"
+      if [ "$name" = secret-assignment-env ] && is_code_file "${where%:*}"; then
+        printf '%s\n' "$text" | grep -qaE -f "$WORK/code-lookups" && continue
+      fi
       if [ "$name" = credential-url ]; then
-        printf '%s\n' "${hit#*:}" | grep -aoE -e "$regex" |
+        printf '%s\n' "$text" | grep -aoE -e "$regex" |
           grep -qavE -f "$WORK/allowed-urls" || continue
       elif [ "$display" = secret-assignment ] || [ "$name" = bearer-token ]; then
-        matches="$(printf '%s\n' "${hit#*:}" | grep -aoEi -e "$regex" || true)"
+        matches="$(printf '%s\n' "$text" | grep -aoEi -e "$regex" || true)"
         [ -n "$matches" ] || continue
         printf '%s\n' "$matches" | grep -aviE -f "$WORK/allowed-secrets" |
           grep -qavE -f "$WORK/allowed-secrets-cs" || continue
       fi
-      printf '[FAIL] %s: %s\n' "$(sed -n "${hit%%:*}p" "$wfile")" "$display" >> "$WORK/findings"
+      printf '[FAIL] %s: %s\n' "$where" "$display" >> "$WORK/findings"
     done < "$WORK/hits"
   done < "$rfile"
 done

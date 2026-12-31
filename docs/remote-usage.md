@@ -218,7 +218,9 @@ Inputs in unreleased (`main`) *(note: `v0.2.0` only supports `extra-forbidden-pa
 
 - `extra-forbidden-patterns` (default `""`): Additional forbidden regex patterns (comma-separated, preserving `{m,n}` quantifiers). Patterns must be valid in both POSIX ERE and .NET regex.
 - `gitleaks` (default `true`): Runs gitleaks (`8.30.1`, SHA-256 verified) alongside the built-in scanner.
-- `ref` (default `""`): Leave empty to run the scanner from the same commit as the reusable workflow (via `job.workflow_sha`, never the caller repository's copy). Fails closed if neither `inputs.ref` nor `job.workflow_sha` is available.
+- `ref` (default `""`): Leave empty to run the scanner from the same commit as the reusable workflow (`job.workflow_repository` at `job.workflow_sha`, never the scanned repository's copy). Set it to use another `coding-playbooks` commit. Fails closed if no source can be determined; where `job.workflow_*` is unavailable (GitHub Enterprise Server), `ref` is required.
+
+The workflow keeps the scanner script out of the caller's reach, not the whole gate: `.sanitizeignore`, `.sanitize-patterns`, `sanitize:allow` markers and gitleaks configuration are read from the scanned checkout, and a pull request can edit the workflow that calls it. Review those changes before merging.
 
 ---
 
