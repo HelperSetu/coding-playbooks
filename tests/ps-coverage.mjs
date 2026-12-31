@@ -13,7 +13,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pb-pscov-'));
 
 const tests = spawnSync(
   process.execPath,
-  ['--test', 'tests/scanner.test.mjs', 'tests/install.test.mjs', 'tests/guard-adapters.test.mjs'],
+  ['--test', 'tests/scanner.test.mjs', 'tests/scanner-exceptions.test.mjs', 'tests/install.test.mjs', 'tests/guard-adapters.test.mjs'],
   { cwd: root, stdio: 'inherit', env: { ...process.env, PLAYBOOKS_PS_COVERAGE_DIR: dir } },
 );
 

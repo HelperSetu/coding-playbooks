@@ -26,13 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Reject unsafe catalog paths (absolute paths, `~`, `\`, `:`, or `..` segments).
   - Never overwrite existing files that differ without `--force` / `-Force`.
 - **Reusable CI workflow (`.github/workflows/sanitize.yml`)**:
-  - Runs the scanner from the same commit as the reusable workflow (via `job.workflow_sha`, never the caller repository's copy) when invoked via `workflow_call`; fails closed if neither `inputs.ref` nor `job.workflow_sha` is available.
-  - On `pull_request`, checks out the base branch commit (`github.event.pull_request.base.sha`) for the scanner instead of `job.workflow_sha` (which is the PR merge commit), so a PR cannot replace or weaken the scanner checking it; on `push`, copies `scripts/` from the checked-out commit.
+  - Takes the scanner from the repository and commit of the workflow file itself (`job.workflow_repository`, `job.workflow_sha`), never from the tree being scanned, whatever event the caller runs on. `inputs.ref` overrides the commit; the run fails closed if no source can be determined.
+  - For pull requests in this repository, takes the scanner from the base commit (`github.event.pull_request.base.sha`), so editing `scripts/` does not change the scanner that checks that pull request. This does not make the gate tamper-proof: a pull request runs its own copy of the workflow file, and `.sanitizeignore`, `.sanitize-patterns`, `sanitize:allow` markers and gitleaks configuration are read from its checkout. Review changes to those before merging.
   - Adds SHA-256-verified gitleaks (`8.30.1`) scan controlled by the `gitleaks` input (default `true`).
 
 ### Fixed
 
 - **Scanner parity & customization**: Both POSIX `sh` and PowerShell scanners share identical rules, `allowed-urls` exceptions for placeholder/local `credential-url` hosts, `--staged` / `-Staged` mode, inline `sanitize:allow` marker, `.sanitizeignore`, `.sanitize-patterns`, and `SANITIZE_EXTRA_PATTERNS` (comma splitting preserves `{m,n}` quantifiers). Patterns must be valid in both POSIX ERE and .NET regex.
+- **Scanner false positives**: `OLDPWD` / `PWD` holding a path, and in source code a line that only passes a looked-up value on (such as `settings.api_key` given as a keyword argument), are no longer reported as secrets. The `sh` scanner now ignores the CR of CRLF lines when applying exceptions, as the PowerShell scanner already did.
 - **Git hooks (`hooks/git/`)**:
   - `pre-commit` now invokes `sanitize-scan.sh` installed next to it (or in `../../scripts/` / `./scripts/`) and blocks commits if missing.
   - `branch-name` installs as a `pre-push` hook alongside `check-branch-name.mjs`.

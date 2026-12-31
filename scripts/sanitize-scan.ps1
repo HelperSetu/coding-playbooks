@@ -102,7 +102,18 @@ $allowedSecrets = @(
 
 # Case-sensitive exceptions for constants that merely name an environment variable.
 $allowedSecretsCs = @(
-    '(^|[^A-Za-z0-9_])(Env|env_)[A-Za-z0-9_]*[ ]*(:=|[:=])[ ]*["''][A-Z][A-Z_]*_(TOKEN|TOKENS|KEY|SECRET|PASSWORD|PASSWD|PWD)["'']$'
+    '(^|[^A-Za-z0-9_])(Env|env_)[A-Za-z0-9_]*[ ]*(:=|[:=])[ ]*["''][A-Z][A-Z_]*_(TOKEN|TOKENS|KEY|SECRET|PASSWORD|PASSWD|PWD)["'']$',
+    '(^|[^A-Za-z0-9_])(OLD)?PWD=["'']?(/[A-Za-z0-9._-]+){2,}/?["'']?$'
+)
+
+# In source code only, a line that is just NAME=<lookup> (as a keyword argument
+# is) passes a variable on rather than holding a secret. Each form must itself
+# name a secret, and a bare name also needs a following comma or bracket.
+$codeLookups = @(
+    '^[ ]*[A-Z0-9_]+=([a-z_][a-z0-9_]*\.)+[a-z0-9_]*(password|passwd|pwd|secret|token|key)[a-z0-9_]*(\(\))?[ ]*[\]),;}]*[ ]*((#|//).*)?$',
+    '^[ ]*[A-Z0-9_]+=[a-z0-9_]*(password|passwd|pwd|secret|token|key)[a-z0-9_]*\(\)[ ]*[\]),;}]*[ ]*((#|//).*)?$',
+    '^[ ]*[A-Z0-9_]+=([a-z_][a-z0-9_]*\.)*[a-z_][a-z0-9_]*(\[|\.get\()["''][a-z0-9_-]*(password|passwd|pwd|secret|token|key)[a-z0-9_-]*["''](\]|\))[ ]*[\]),;}]*[ ]*((#|//).*)?$',
+    '^[ ]*[A-Z0-9_]+=(([a-z]+_)+[a-z]*(password|passwd|pwd|secret|token|key)[a-z]*(_[a-z]+)*|[a-z]*(password|passwd|pwd|secret|token|key)[a-z]*(_[a-z]+)+)[ ]*[\]),;}]+[ ]*((#|//).*)?$'
 )
 
 function Get-Rules {
@@ -238,6 +249,8 @@ function Find-Matches {
             $found = $rule.Regex.Matches($line)
             if ($found.Count -eq 0) { continue }
             $display = if ($rule.Name.StartsWith("secret-assignment-")) { "secret-assignment" } else { $rule.Name }
+            if ($rule.Name -eq "secret-assignment-env" -and $scope -eq "code" -and
+                (Test-Allowed $line $codeLookups -IgnoreCase)) { continue }
             if ($rule.Name -eq "credential-url" -and
                 -not ($found | Where-Object { -not (Test-Allowed $_.Value $allowedUrls) })) { continue }
             if (($display -eq "secret-assignment" -or $rule.Name -eq "bearer-token") -and

@@ -14,7 +14,8 @@ on:
       ref:
         description: >-
           Override the commit of HelperSetu/coding-playbooks the scanner is taken
-          from. Leave empty to use the same commit as this workflow.
+          from. Leave empty to use the same commit as this workflow. Pull requests
+          in coding-playbooks itself always use their base commit.
         required: false
         type: string
         default: ""
@@ -37,45 +38,48 @@ jobs:
         with:
           persist-credentials: false
 
-      # Fail closed: an empty ref would silently mean "default branch".
-      - name: Require a scanner version
-        if: github.event_name == 'workflow_call'
+      # The scanner is never taken from the tree being scanned. In a called
+      # workflow github.* still describes the caller (event_name is never
+      # "workflow_call"), while job.workflow_* names the repository and commit
+      # of this file, so comparing the two repositories tells them apart.
+      # - A pull request in the repository that holds this file: the base
+      #   commit, because the commit of this file is the PR's merge commit.
+      # - Anything else, remote callers included: the commit of this file.
+      - name: Choose the scanner source
+        id: scanner
         env:
-          SCANNER_REF: ${{ inputs.ref || job.workflow_sha }}
+          INPUT_REF: ${{ inputs.ref }}
+          WORKFLOW_REPOSITORY: ${{ job.workflow_repository }}
+          WORKFLOW_SHA: ${{ job.workflow_sha }}
+          CALLER_REPOSITORY: ${{ github.repository }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if [ -z "$SCANNER_REF" ]; then
-            echo "::error::job.workflow_sha is unavailable here; pass the 'ref' input." >&2
+          lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+          repository="$WORKFLOW_REPOSITORY"
+          ref="${INPUT_REF:-$WORKFLOW_SHA}"
+          if [ -z "$repository" ]; then
+            # Without job.workflow_repository only an explicit ref says what to run.
+            repository=HelperSetu/coding-playbooks
+            ref="$INPUT_REF"
+          elif [ -n "$PR_BASE_SHA" ] && [ "$(lower "$repository")" = "$(lower "$CALLER_REPOSITORY")" ]; then
+            ref="$PR_BASE_SHA"
+          fi
+          # Fail closed: an empty ref would silently mean "default branch".
+          if [ -z "$ref" ]; then
+            echo "::error::Cannot tell which scanner to run: job.workflow_* is unavailable. Pass the 'ref' input." >&2
             exit 1
           fi
+          echo "Scanner: $repository at $ref"
+          printf 'repository=%s\nref=%s\n' "$repository" "$ref" >> "$GITHUB_OUTPUT"
 
-      # On push to main, the checked-out commit is already trusted.
-      - name: Copy the scanner from this commit
-        if: github.event_name == 'push'
-        run: |
-          mkdir -p "$RUNNER_TEMP/playbooks-scanner"
-          cp -R scripts "$RUNNER_TEMP/playbooks-scanner/scripts"
-
-      # On pull_request, job.workflow_sha is the PR merge commit. Check out the
-      # base commit so a PR cannot weaken or replace the scanner checking it.
-      - name: Fetch the base branch scanner
-        if: github.event_name == 'pull_request'
+      # The ignore list, custom patterns, allow markers and gitleaks config are
+      # still read from the scanned checkout, and a pull request can edit its own
+      # copy of this workflow. Review those changes like any gate change.
+      - name: Fetch the scanner
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          path: .playbooks-scanner
-          sparse-checkout: scripts
-          persist-credentials: false
-
-      # When called remotely, the scanner code comes from the reusable
-      # workflow's own commit, never from the caller repository. The caller's
-      # ignore list, custom patterns, allow markers and gitleaks config are
-      # read from the scanned checkout and need review like any gate change.
-      - name: Fetch the scanner that ships with this workflow
-        if: github.event_name == 'workflow_call'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ job.workflow_repository || 'HelperSetu/coding-playbooks' }}
-          ref: ${{ inputs.ref || job.workflow_sha }}
+          repository: ${{ steps.scanner.outputs.repository }}
+          ref: ${{ steps.scanner.outputs.ref }}
           path: .playbooks-scanner
           sparse-checkout: scripts
           persist-credentials: false
@@ -84,9 +88,7 @@ jobs:
         env:
           SANITIZE_EXTRA_PATTERNS: ${{ inputs.extra-forbidden-patterns }}
         run: |
-          if [ -d .playbooks-scanner ]; then
-            mv .playbooks-scanner "$RUNNER_TEMP/playbooks-scanner"
-          fi
+          mv .playbooks-scanner "$RUNNER_TEMP/playbooks-scanner"
           sh "$RUNNER_TEMP/playbooks-scanner/scripts/sanitize-scan.sh" .
 
       - name: Scan with gitleaks
