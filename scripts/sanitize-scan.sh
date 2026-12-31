@@ -108,17 +108,18 @@ ALLOWED_SECRETS
 # Case-sensitive exceptions for constants that merely name an environment variable.
 cat > "$WORK/allowed-secrets-cs" <<'ALLOWED_SECRETS_CS'
 (^|[^A-Za-z0-9_])(Env|env_)[A-Za-z0-9_]*[ ]*(:=|[:=])[ ]*["'][A-Z][A-Z_]*_(TOKEN|TOKENS|KEY|SECRET|PASSWORD|PASSWD|PWD)["']$
-(^|[^A-Za-z0-9_])(OLD)?PWD=["']?(/[A-Za-z0-9._-]+){2,}/?["']?$
+(^|[^A-Za-z0-9_])(OLD)?PWD=["']?/(bin|boot|dev|etc|home|mnt|opt|proc|root|run|srv|sys|tmp|usr|var|app|apps|workspace|workspaces|builds|github|data|code|projects|Users|Volumes|[a-z])(/[A-Za-z0-9._-]+)+/?["']?$
 ALLOWED_SECRETS_CS
 
 # In source code only, a line that is just NAME=<lookup> (as a keyword argument
 # is) passes a variable on rather than holding a secret. Each form must itself
-# name a secret, and a bare name also needs a following comma or bracket.
+# name a secret, and a bare name also needs a following comma or bracket. Matched
+# case-sensitively: an identifier is all one case, a password often is not.
 cat > "$WORK/code-lookups" <<'CODE_LOOKUPS'
-^[ ]*[A-Z0-9_]+=([a-z_][a-z0-9_]*\.)+[a-z0-9_]*(password|passwd|pwd|secret|token|key)[a-z0-9_]*(\(\))?[ ]*[]),;}]*[ ]*((#|//).*)?$
-^[ ]*[A-Z0-9_]+=[a-z0-9_]*(password|passwd|pwd|secret|token|key)[a-z0-9_]*\(\)[ ]*[]),;}]*[ ]*((#|//).*)?$
-^[ ]*[A-Z0-9_]+=([a-z_][a-z0-9_]*\.)*[a-z_][a-z0-9_]*(\[|\.get\()["'][a-z0-9_-]*(password|passwd|pwd|secret|token|key)[a-z0-9_-]*["'](\]|\))[ ]*[]),;}]*[ ]*((#|//).*)?$
-^[ ]*[A-Z0-9_]+=(([a-z]+_)+[a-z]*(password|passwd|pwd|secret|token|key)[a-z]*(_[a-z]+)*|[a-z]*(password|passwd|pwd|secret|token|key)[a-z]*(_[a-z]+)+)[ ]*[]),;}]+[ ]*((#|//).*)?$
+^[ ]*[A-Z0-9_]+=(([a-z_][a-z0-9_]*|[A-Z_][A-Z0-9_]*)\.)+([a-z0-9_]*(password|passwd|pwd|secret|token|key)[a-z0-9_]*|[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|TOKEN|KEY)[A-Z0-9_]*)(\(\))?[ ]*[]),;}]*[ ]*((#|//).*)?$
+^[ ]*[A-Z0-9_]+=([a-z0-9_]*(password|passwd|pwd|secret|token|key)[a-z0-9_]*|[A-Z0-9_]*(PASSWORD|PASSWD|PWD|SECRET|TOKEN|KEY)[A-Z0-9_]*)\(\)[ ]*[]),;}]*[ ]*((#|//).*)?$
+^[ ]*[A-Z0-9_]+=(([a-z_][a-z0-9_]*|[A-Z_][A-Z0-9_]*)\.)*([a-z_][a-z0-9_]*|[A-Z_][A-Z0-9_]*)(\[|\.get\()["']([a-z0-9_-]*(password|passwd|pwd|secret|token|key)[a-z0-9_-]*|[A-Z0-9_-]*(PASSWORD|PASSWD|PWD|SECRET|TOKEN|KEY)[A-Z0-9_-]*)["'](\]|\))[ ]*[]),;}]*[ ]*((#|//).*)?$
+^[ ]*[A-Z0-9_]+=(([a-z]+_)+[a-z]*(password|passwd|pwd|secret|token|key)[a-z]*(_[a-z]+)*|[a-z]*(password|passwd|pwd|secret|token|key)[a-z]*(_[a-z]+)+|([A-Z]+_)+[A-Z]*(PASSWORD|PASSWD|PWD|SECRET|TOKEN|KEY)[A-Z]*(_[A-Z]+)*|[A-Z]*(PASSWORD|PASSWD|PWD|SECRET|TOKEN|KEY)[A-Z]*(_[A-Z]+)+)[ ]*[]),;}]+[ ]*((#|//).*)?$
 CODE_LOOKUPS
 
 # Extra rules from the scanned repository and from the environment.
@@ -319,7 +320,7 @@ for mode in cs ci-code ci-config; do
       text="${text%"$CR"}"
       where="$(sed -n "${hit%%:*}p" "$wfile")"
       if [ "$name" = secret-assignment-env ] && is_code_file "${where%:*}"; then
-        printf '%s\n' "$text" | grep -qaiE -f "$WORK/code-lookups" && continue
+        printf '%s\n' "$text" | grep -qaE -f "$WORK/code-lookups" && continue
       fi
       if [ "$name" = credential-url ]; then
         printf '%s\n' "$text" | grep -aoE -e "$regex" |

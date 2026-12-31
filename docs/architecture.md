@@ -138,7 +138,9 @@ Both `sanitize-scan.sh` and `sanitize-scan.ps1` implement the same contract:
   - Lines containing `sanitize:allow` are skipped.
   - `secret-assignment` accepts placeholders and runtime lookups, `OLDPWD` /
     `PWD` holding a path, and in source-code files a line that only passes a
-    looked-up secret on by name (a keyword argument).
+    looked-up secret on by name (a keyword argument). The name must be all lower
+    case or all upper case, and the path under a well-known root; a password that
+    looks exactly like such an identifier or path is still accepted.
 - **Output**: Prints `[FAIL] <file>:<line>: <rule-name>` (or committed `.env`
   file notice). **Matched values are never printed.**
 

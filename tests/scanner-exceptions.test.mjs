@@ -24,6 +24,8 @@ for (const [name, scan] of Object.entries(SCANNERS)) {
         `DB_${'PWD'}=/srv/app/releases`,
         `MYSQL_${'PWD'}=/srv/app/releases`,
         `old${'pwd'}=/srv/app/releases`,
+        `${'PWD'}=/Zk3/9qLmTt8`,
+        `Server=db;Uid=app;${'PWD'}=/Zk3/9qLmTt8;`,
       ];
       write(dir, 'bad.sh', `${bad.join('\n')}\n`);
       const { code, out } = scan(dir);
@@ -53,6 +55,11 @@ for (const [name, scan] of Object.entries(SCANNERS)) {
         `${key}=decode("my_api_key"),`,
         `${key}=settings.api_key+${value}`,
         `${key}=settings.api_key, ${value}`,
+        // Lookup shapes in mixed case: passwords far more often than identifiers.
+        `${key}=Summer_Password,`,
+        `${key}=Xk9q2.vT7secret4`,
+        `${key}=SuperSecretKey99()`,
+        `${key}=config.get("Hunter2SecretValue")`,
       ];
       write(dir, 'bad.py', `env = """\n${bad.join('\n')}\n"""\n`);
       const { code, out } = scan(dir);

@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Scanner parity & customization**: Both POSIX `sh` and PowerShell scanners share identical rules, `allowed-urls` exceptions for placeholder/local `credential-url` hosts, `--staged` / `-Staged` mode, inline `sanitize:allow` marker, `.sanitizeignore`, `.sanitize-patterns`, and `SANITIZE_EXTRA_PATTERNS` (comma splitting preserves `{m,n}` quantifiers). Patterns must be valid in both POSIX ERE and .NET regex.
-- **Scanner false positives**: `OLDPWD` / `PWD` holding a path, and in source code a line that only passes a looked-up value on (such as `settings.api_key` given as a keyword argument), are no longer reported as secrets. The `sh` scanner now ignores the CR of CRLF lines when applying exceptions, as the PowerShell scanner already did.
+- **Scanner false positives**: `OLDPWD` / `PWD` holding a path, and in source code a line that only passes a looked-up value on (such as `settings.api_key` given as a keyword argument), are no longer reported as secrets. These exceptions are narrow (single-case identifiers, paths under well-known roots), but a password shaped exactly like one is accepted. The `sh` scanner now ignores the CR of CRLF lines when applying exceptions, as the PowerShell scanner already did.
 - **Git hooks (`hooks/git/`)**:
   - `pre-commit` now invokes `sanitize-scan.sh` installed next to it (or in `../../scripts/` / `./scripts/`) and blocks commits if missing.
   - `branch-name` installs as a `pre-push` hook alongside `check-branch-name.mjs`.
