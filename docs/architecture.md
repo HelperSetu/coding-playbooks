@@ -152,7 +152,7 @@ Both `sanitize-scan.sh` and `sanitize-scan.ps1` implement the same contract:
 | **Guard launchers (`pre-tool-guard.sh` / `.ps1`)** | Local `PATH` / `PLAYBOOKS_NODE` | **Fails closed** when `node` or `pre-tool-safety.js` is missing (emits `force_ask` for Antigravity, exits `2` for other formats). |
 | **Agentic formatter (`post-tool-format.js`)** | Edited file path from agent payload | **Best-effort (fails open)**: ignores errors, never downloads formatters, 10s timeout, always prints `{}` so edits are never blocked. |
 | **Dependency auditor (`audit_dependencies.py`)** | Official npm/PyPI HTTPS API responses and local manifests/lockfiles | Exit `0` when the audit completes; **failed registry lookups are recorded as `error:<msg>` and added to `ANOMALIES`**, never silently treated as clean. |
-| **Reusable CI workflow (`sanitize.yml`)** | Caller repository code and PR contents | Runs the scanner from the reusable workflow's own commit (`job.workflow_sha`, never the caller's copy); fails closed if no scanner ref is available. Also runs SHA-256-verified `gitleaks` when `gitleaks` is not `false`. |
+| **Reusable CI workflow (`sanitize.yml`)** | Caller repository code and PR contents | On `pull_request`, checks out the trusted base commit (`github.event.pull_request.base.sha`) for the scanner instead of the PR merge commit; on `push`, copies `scripts/` from the pushed commit; on `workflow_call`, runs the scanner from the reusable workflow's own commit (`job.workflow_sha`, never the caller's copy) and fails closed if no scanner ref is available. Also runs SHA-256-verified `gitleaks` when `gitleaks` is not `false`. |
 
 ---
 

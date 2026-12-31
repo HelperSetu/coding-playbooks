@@ -26,7 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Reject unsafe catalog paths (absolute paths, `~`, `\`, `:`, or `..` segments).
   - Never overwrite existing files that differ without `--force` / `-Force`.
 - **Reusable CI workflow (`.github/workflows/sanitize.yml`)**:
-  - Runs the scanner from the same commit as the reusable workflow (via `job.workflow_sha`, never the caller repository's copy); fails closed if neither `inputs.ref` nor `job.workflow_sha` is available.
+  - Runs the scanner from the same commit as the reusable workflow (via `job.workflow_sha`, never the caller repository's copy) when invoked via `workflow_call`; fails closed if neither `inputs.ref` nor `job.workflow_sha` is available.
+  - On `pull_request`, checks out the base branch commit (`github.event.pull_request.base.sha`) for the scanner instead of `job.workflow_sha` (which is the PR merge commit), so a PR cannot replace or weaken the scanner checking it; on `push`, copies `scripts/` from the checked-out commit.
   - Adds SHA-256-verified gitleaks (`8.30.1`) scan controlled by the `gitleaks` input (default `true`).
 
 ### Fixed
